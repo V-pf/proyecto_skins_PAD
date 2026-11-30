@@ -87,9 +87,6 @@ export default function Login() {
           <button type="button" className="btn btn-sm btn-outline-light" onClick={() => rellenar("penquista_gamer", "Demo1234!")}>
             Cliente de ejemplo
           </button>
-          <button type="button" className="btn btn-sm btn-outline-light" onClick={() => rellenar("vendedor_demo", "Demo1234!")}>
-            Vendedor de ejemplo
-          </button>
           <button type="button" className="btn btn-sm btn-outline-light" onClick={() => rellenar("admin", "Admin1234!")}>
             Administrador de ejemplo
           </button>
