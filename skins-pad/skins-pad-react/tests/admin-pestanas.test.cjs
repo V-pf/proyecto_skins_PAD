@@ -33,11 +33,12 @@ test('Gestor de Pagos monta exclusivamente la gestión de pagos', () => {
   assert.match(html, /data-modulo="Pagos"/);
   assert.doesNotMatch(html, /data-modulo="(?:AdminEstadisticas|AdminUsuarios|AdminPublicaciones|AdminCategorias)"/);
 });
-test('Gestión web respeta el orden usuarios, publicaciones y categorías', () => {
+test('Gestión web muestra la gestión de usuarios y publicaciones en ese orden', () => {
   const html = panel('web');
   assert.match(html, /<h1[^>]*>Gestión web<\/h1>/);
-  assert.ok(html.indexOf('data-modulo="AdminUsuarios"') < html.indexOf('data-modulo="AdminPublicaciones"'));
-  assert.ok(html.indexOf('data-modulo="AdminPublicaciones"') < html.indexOf('data-modulo="AdminCategorias"'));
-  assert.doesNotMatch(html, /data-modulo="(?:AdminEstadisticas|Pagos)"/);
+  assert.deepEqual([...html.matchAll(/data-modulo="([^"]+)"/g)].map(([, modulo]) => modulo), [
+    'AdminUsuarios',
+    'AdminPublicaciones',
+  ]);
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ['/admin/estadisticas', '/admin/pagos', '/admin/web']);
 });

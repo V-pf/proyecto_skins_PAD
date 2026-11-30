@@ -103,9 +103,16 @@ public class Producto {
                 && EstadoProducto.RETIRADAS.contains(estado);
     }
 
+    public void registrarVentaTransferida() {
+        estado = EstadoProducto.VENDIDO;
+        inventarioOcupadoId = null;
+    }
+
     @PrePersist
     @PreUpdate
     private void actualizarOcupacionInventario() {
-        inventarioOcupadoId = permiteRepublicar() ? null : inventarioId;
+        if (estado != EstadoProducto.VENDIDO) {
+            inventarioOcupadoId = permiteRepublicar() ? null : inventarioId;
+        }
     }
 }

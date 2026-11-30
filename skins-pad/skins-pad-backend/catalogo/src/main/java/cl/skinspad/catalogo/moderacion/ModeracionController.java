@@ -4,9 +4,9 @@ import org.springframework.web.bind.annotation.*;import lombok.RequiredArgsConst
 public class ModeracionController {
  private final cl.skinspad.catalogo.service.CatalogoService service;private final cl.skinspad.catalogo.repository.ProductoRepository productos;private final AccionReporteRepository acciones;private final cl.skinspad.catalogo.config.InternalApiKey key;
  @org.springframework.beans.factory.annotation.Value("${USUARIO_URL:http://localhost:8087}") private String usuarioUrl;
- public record Publicacion(Long id,String nombre,String vendedorId,String tipo,String desgaste,Boolean stattrak,BigDecimal floatValor,String grado,BigDecimal precio,String estado,boolean reservada){}
+ public record Publicacion(Long id,String nombre,String vendedorId,String tipo,String desgaste,Boolean stattrak,BigDecimal floatValor,String grado,BigDecimal precio,String estado,boolean reservada,Boolean revisionApta){}
  public record Orden(String referencia,String actor,String motivo){}
- private Publicacion vista(cl.skinspad.catalogo.domain.Producto p){return new Publicacion(p.getId(),p.getNombre(),p.getVendedorId(),p.getTipo(),p.getDesgaste(),p.getStattrak(),p.getFloatValor(),p.getGrado(),p.getPrecio(),p.getEstado().name(),p.getReservaPago()!=null);}
+ private Publicacion vista(cl.skinspad.catalogo.domain.Producto p){return new Publicacion(p.getId(),p.getNombre(),p.getVendedorId(),p.getTipo(),p.getDesgaste(),p.getStattrak(),p.getFloatValor(),p.getGrado(),p.getPrecio(),p.getEstado().name(),p.getReservaPago()!=null,p.getRevisionApta());}
  @GetMapping("/publicaciones") public List<Publicacion> listar(){return productos.findAll().stream().map(this::vista).toList();}
  @GetMapping("/publicaciones/{id}") public Publicacion obtener(@PathVariable Long id){return vista(service.buscarPorId(id));}
  @PostMapping("/publicaciones/{id}/despublicar") @org.springframework.transaction.annotation.Transactional public void despublicar(@PathVariable Long id,@RequestBody Orden r){

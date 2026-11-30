@@ -15,7 +15,7 @@ public class CatalogOwnerFilter extends org.springframework.web.filter.OncePerRe
     var o=productos.findById(Long.valueOf(p.split("/")[3]));if(o.isEmpty()){s.sendError(404);return;}
     if(!admin&&(!o.get().getVendedorId().equals(u.get("id"))||p.endsWith("/estado"))){s.sendError(403);return;}
   }else if(!p.equals("/api/productos")&&!admin){s.sendError(403);return;}
-  if(p.equals("/api/productos")&&(admin||!Boolean.TRUE.equals(u.get("verificado")))){s.sendError(403);return;}
+  if(p.equals("/api/productos")&&admin){s.sendError(403);return;}
   c.doFilter(r,s);
  }
 }

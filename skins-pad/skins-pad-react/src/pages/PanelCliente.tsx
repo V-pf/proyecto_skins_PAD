@@ -8,15 +8,17 @@ import Migas from "../components/Migas";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTienda } from "../context/TiendaContext";
-import { fechaCorta, formatoCLP } from "../lib/formato";
+import { ESTADO_PUBLICACION, esPublicacionTrasladada } from "../lib/catalogos";
+import { fechaCorta, formatoCLP, nombreMedioPago } from "../lib/formato";
 
 
 export default function PanelCliente() {
-  const { usuario } = useAuth();
+  const { usuario, refrescar } = useAuth();
   const { pagos, productos, cargando } = useTienda();
   const { cantidadTotal, items, cargando: cargandoCarrito } = useCarrito();
   const [ventas,setVentas]=useState<Pago[]>([]);
   const [errorVentas,setErrorVentas]=useState("");
+  useEffect(() => { void refrescar(); }, [refrescar]);
   // Recarga las ventas propias cuando cambia la cuenta o se actualizan los pagos.
   useEffect(()=>{let activo=true;solicitar<Pago[]>("/pagos/mis-ventas").then(v=>{if(activo)setVentas(v)}).catch(e=>{if(activo)setErrorVentas(e.message)});return ()=>{activo=false}},[usuario?.id,pagos]);
   const ubicacion = useLocation();
@@ -30,6 +32,10 @@ export default function PanelCliente() {
   const compras = misPagos.filter((p) => p.estado === "APROBADO").length;
   const pendientes = misPagos.filter((p) => p.estado === "PENDIENTE").length;
   const enCarrito = new Set(items.map((i) => i.productoId));
+  const avisosPublicaciones = productos.filter((p) =>
+    p.vendedorId === usuario.id && p.motivoRechazo &&
+    (p.estado === "eliminada" || p.estado === "rechazada") && !esPublicacionTrasladada(p),
+  );
   const recomendados = productos
     // Sugiere publicaciones activas de otros vendedores que todavía no están en el carrito.
     .filter((p) => p.estado === "activa" && !enCarrito.has(p.id) && p.vendedor !== usuario.usuario)
@@ -78,7 +84,11 @@ export default function PanelCliente() {
           </dl>
         </div>
       </div>
-      {productos.filter(p=>p.vendedorId===usuario.id && p.motivoRechazo && (p.estado==="eliminada" || p.estado==="rechazada")).map(p=><p key={p.id} className="alert alert-warning">«{p.nombre}» · {p.estado}. Motivo: {p.motivoRechazo}</p>)}
+      {avisosPublicaciones.map((p) => (
+        <p key={p.id} className="alert alert-warning">
+          <strong>Publicación de venta</strong> · «{p.nombre}» · {ESTADO_PUBLICACION[p.estado].texto}. {p.motivoRechazo}
+        </p>
+      ))}
       {errorVentas?<p role="alert">{errorVentas}</p>:<Mercado ventas={ventas} vendedorId={usuario.id}/>}
       <section aria-labelledby="tit-actividad" className="mb-5">
         <h2 id="tit-actividad" className="h5">
@@ -105,7 +115,7 @@ export default function PanelCliente() {
                   <td>
                     <time dateTime={p.fecha}>{fechaCorta(p.fecha.slice(0,10))}</time>
                   </td>
-                  <td>Compra: {p.metodo}</td>
+                  <td>Compra · {nombreMedioPago(p.metodo)}</td>
                   <td>{formatoCLP(p.montoTotal)}</td>
                   <td>
                     <span className={`badge ${"text-bg-secondary"}`}>{p.estado}</span>

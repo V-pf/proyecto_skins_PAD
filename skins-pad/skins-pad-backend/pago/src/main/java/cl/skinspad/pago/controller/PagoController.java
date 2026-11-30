@@ -3,6 +3,7 @@ package cl.skinspad.pago.controller;
 import cl.skinspad.pago.domain.*;
 import cl.skinspad.pago.dto.*;
 import cl.skinspad.pago.service.PagoService;
+import cl.skinspad.pago.service.RecargaBilleteraService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PagoController {
     private final PagoService service;
+    private final RecargaBilleteraService recargas;
     private final cl.skinspad.pago.escrow.CustodiaCheckout custodia;
     private final cl.skinspad.pago.service.CheckoutService checkout;
     private final cl.skinspad.pago.escrow.OperacionRepository operaciones;
@@ -24,10 +26,20 @@ public class PagoController {
         return resultado;
     }
     @GetMapping public List<Pago> listar(){return checkout.listar();}
+
+    @GetMapping("/metodos")
+    public List<MetodoPago> metodosDisponibles() {
+        return custodia.metodosDisponibles();
+    }
+
     // La compra toma el identificador del comprador que entrega el gateway.
     @PostMapping("/checkout") @ResponseStatus(HttpStatus.CREATED)
     public Pago checkout(@RequestHeader("X-Skins-Usuario") String id,@Valid @RequestBody CheckoutRequest r){return custodia.iniciar(id,r);}
-    @GetMapping("/{id}/comprobante") public ComprobanteTransferencia ver(@PathVariable Long id){return service.comprobante(id);}
+    @PostMapping("/recargas")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recargar(@RequestHeader("X-Skins-Usuario") String id, @Valid @RequestBody RecargaTarjetaRequest r) {
+        recargas.cargar(id, r);
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

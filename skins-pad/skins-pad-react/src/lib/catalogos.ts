@@ -58,6 +58,16 @@ export function subtituloProducto(p: Producto): string {
   return p.float === null ? d : `${d}, float ${p.float.toFixed(4).replace(".", ",")}`;
 }
 
+export function esPublicacionTrasladada({ estado, motivoRechazo }: Pick<Producto, "estado" | "motivoRechazo">): boolean {
+  return estado === "eliminada" && motivoRechazo?.trim() === "Trasladada al inventario del vendedor.";
+}
+
+export function descripcionPublicacionVisible(descripcion?: string): string {
+  const texto = descripcion?.trim() ?? "";
+  const marcaDePrueba = /(?:^|\b)(?:publicaci[oó]n|skin|[íi]tem)\s+(?:simulad[ao]|de\s+(?:prueba|demostraci[oó]n|ejemplo))\b/i;
+  return marcaDePrueba.test(texto) ? "" : texto;
+}
+
 export const ESTADO_PUBLICACION: Record<EstadoPublicacion, { texto: string; clase: string }> = {
   activa: { texto: "Publicada", clase: "text-bg-success" },
   pendiente: { texto: "Pendiente", clase: "text-bg-warning" },

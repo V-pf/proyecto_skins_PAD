@@ -8,6 +8,7 @@ interface Props<T extends Valores> {
   tipo?: "text" | "password" | "email" | "number" | "date" | "tel" | "textarea" | "select" | "checkbox";
   placeholder?: string;
   prefijo?: string;
+  obligatorio?: boolean;
   transformar?: (valor: string) => string;
   ayuda?: ReactNode;
   opciones?: { valor: string; etiqueta: string }[];
@@ -32,6 +33,7 @@ export default function Campo<T extends Valores>({
   tipo = "text",
   placeholder,
   prefijo,
+  obligatorio,
   transformar,
   ayuda,
   opciones,
@@ -59,6 +61,7 @@ export default function Campo<T extends Valores>({
   const comunes = {
     id,
     name: nombre,
+    required: obligatorio,
     onChange: alCambiar,
     onBlur: () => form.tocar(nombre),
     "aria-describedby": describe,

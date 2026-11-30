@@ -52,14 +52,18 @@ export default function Home() {
           </li>
           <li className="col-md-4">
             <div className="stat-tile h-100">
-              <p className="h5">2. Paga con tu saldo</p>
-              <p className="text-body-secondary mb-0">El saldo queda retenido hasta que confirmas la recepción en Skins PAD.</p>
+              <p className="h5">2. Paga con saldo o tarjeta</p>
+              <p className="text-body-secondary mb-0">
+                El personal de Skins PAD recibe la skin en custodia. El vendedor recibe el importe de la venta al marcar la entrega del arma a nuestro personal.
+              </p>
             </div>
           </li>
           <li className="col-md-4">
             <div className="stat-tile h-100">
               <p className="h5">3. Confirma la recepción</p>
-              <p className="text-body-secondary mb-0">El vendedor indica que hizo la entrega y tú confirmas la recepción para completar la operación de prueba.</p>
+              <p className="text-body-secondary mb-0">
+                Cuando veas la skin en tu inventario, confirma la recepción en Mis compras. Así completas la compra y puedes calificar al vendedor.
+              </p>
             </div>
           </li>
         </ol>

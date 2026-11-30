@@ -7,6 +7,7 @@ import cl.skinspad.inventario.service.InventarioService;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static cl.skinspad.inventario.service.InventarioService.MovimientoCustodia.*;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,36 @@ class InventarioServiceTest {
     var vista = service.consultar("otro-dueno");
     assertEquals(List.of(reservada.getId()), vista.items().stream().map(i -> i.item().getId()).toList());
     assertTrue(items.existsById(vendida.getId()));
+  }
+
+  @Test
+  void custodiaOcultaLaSkinYLaEntregaAlCompradorSinDuplicarla() {
+    var item = service.guardarTraslado("vendedor-custodia", 50L, null, "AK-47", "rifle",
+        "clasificado", "ft", false, null, null);
+    Long id = item.getId();
+    when(servicios.estados("vendedor-custodia")).thenReturn(List.of(
+        new ServiciosInternos.Publicacion(id, 51L, "RESERVADO", false)));
+    assertFalse(service.consultar("vendedor-custodia").items().isEmpty());
+    assertThrows(IllegalStateException.class, () ->
+        service.moverCustodia("vendedor-custodia", id, ENTREGAR, "pago", 51L, "comprador-custodia"));
+
+    service.moverCustodia("vendedor-custodia", id, RECIBIR, "pago", 51L, null);
+    assertTrue(service.consultar("vendedor-custodia").items().isEmpty());
+    assertThrows(IllegalStateException.class, () -> service.verificarDisponible("vendedor-custodia", id));
+    assertThrows(IllegalStateException.class, () ->
+        service.moverCustodia("vendedor-custodia", id, DEVOLVER, "ajeno", 51L, null));
+    service.moverCustodia("vendedor-custodia", id, DEVOLVER, "pago", 51L, null);
+    assertFalse(service.consultar("vendedor-custodia").items().isEmpty());
+
+    service.moverCustodia("vendedor-custodia", id, RECIBIR, "otro-pago", 51L, null);
+    service.moverCustodia("vendedor-custodia", id, ENTREGAR, "otro-pago", 51L, "comprador-custodia");
+    service.moverCustodia("vendedor-custodia", id, ENTREGAR, "otro-pago", 51L, "comprador-custodia");
+    var inventario = service.consultar("comprador-custodia").items();
+    assertEquals(1, inventario.size());
+    assertEquals(id, inventario.get(0).item().getId());
+    assertEquals(item.getAssetId(), inventario.get(0).item().getAssetId());
+    assertTrue(inventario.get(0).publicable());
+    assertTrue(service.consultar("vendedor-custodia").items().isEmpty());
   }
 
   @Test

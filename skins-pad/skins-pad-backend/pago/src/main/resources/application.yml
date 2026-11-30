@@ -21,3 +21,5 @@ springdoc:
     path: /v3/api-docs
 services:
   usuario-url: ${USUARIO_URL:http://localhost:8087}
+escrow:
+  tarjeta-simulada: ${PAGO_TARJETA_SIMULADA:true}

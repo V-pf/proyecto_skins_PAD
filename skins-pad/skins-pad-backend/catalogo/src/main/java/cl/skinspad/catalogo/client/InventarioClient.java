@@ -2,6 +2,8 @@ package cl.skinspad.catalogo.client;
 
 import cl.skinspad.catalogo.config.ClienteHttp;
 import cl.skinspad.catalogo.config.InternalApiKey;
+import cl.skinspad.catalogo.domain.ImagenProducto;
+import cl.skinspad.catalogo.domain.Producto;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -23,10 +25,29 @@ public class InventarioClient {
   }
 
   public record Item(Long id, String nombre, String tipo, String grado, String desgaste,
-      boolean stattrak, String imagen, Long productoOrigenId) {}
+      boolean stattrak, String imagen, Long productoOrigenId, Long ultimaVentaProductoId, BigDecimal floatValor) {}
 
   public record Traslado(Long productoOrigenId, Long inventarioId, String nombre, String tipo,
-      String grado, String desgaste, boolean stattrak, BigDecimal floatValor, String imagen) {}
+      String grado, String desgaste, boolean stattrak, BigDecimal floatValor, String imagen) {
+    public static Traslado desde(Producto producto) {
+      var imagenes = producto.getImagenes();
+      String portada = imagenes.stream().filter(ImagenProducto::isEsPrincipal).findFirst()
+          .or(() -> imagenes.stream().findFirst()).map(ImagenProducto::getUrlImagen).orElse(null);
+      return new Traslado(producto.getId(), producto.getInventarioId(), producto.getNombre(), producto.getTipo(),
+          producto.getGrado(), producto.getDesgaste(), Boolean.TRUE.equals(producto.getStattrak()),
+          producto.getFloatValor(), portada);
+    }
+  }
+
+  private record Custodia(String accion, String referencia, Long productoId, String compradorId) {}
+
+  public void moverCustodia(Producto producto, String accion, String referencia, String compradorId) {
+    cliente.put().uri("/interno/inventario/{vendedor}/items/{id}/custodia",
+          producto.getVendedorId(), producto.getInventarioId())
+        .header("X-Skins-Internal", clave)
+        .body(new Custodia(accion, referencia, producto.getId(), compradorId))
+        .retrieve().toBodilessEntity();
+  }
 
   public Long guardarTraslado(String usuarioId, Traslado traslado) {
     Item item = cliente.put().uri("/interno/inventario/{usuario}/traslados/{producto}",

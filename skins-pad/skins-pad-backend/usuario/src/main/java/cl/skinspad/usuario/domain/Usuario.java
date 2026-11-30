@@ -43,6 +43,9 @@ public class Usuario {
 
     private LocalDate fechaNacimiento;
 
+    @Column(length = 500)
+    private String linkSteam;
+
     @jakarta.persistence.Convert(converter = RolPersistido.class)
     @Column(nullable = false, length = 20, columnDefinition = "varchar(20)")
     private Rol rol = Rol.cliente;
@@ -52,6 +55,9 @@ public class Usuario {
 
     @Column(nullable = false)
     private boolean verificado = false;
+
+    @JsonIgnore
+    private Boolean verificacionManual;
 
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal saldo = BigDecimal.ZERO;

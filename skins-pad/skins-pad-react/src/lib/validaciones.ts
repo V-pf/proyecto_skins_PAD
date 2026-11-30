@@ -33,6 +33,27 @@ export type NombreRegla = keyof typeof REGLAS;
 
 export const OBLIGATORIO = "Este campo es obligatorio.";
 
+export const PREFIJO_STEAM = "https://steamcommunity.com/";
+
+export function quitarPrefijoSteam(valor: string): string {
+  return valor.trimStart().replace(/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\//i, "");
+}
+
+export function perfilSteam(valor: string): string {
+  const ruta = quitarPrefijoSteam(valor).trim();
+  if (!ruta) return "";
+
+  const perfil = /^(?:(id|profiles)\/)?([a-z0-9_-]+)\/?$/i.exec(ruta);
+  const mensaje = "Escribe tu alias, SteamID o un enlace de perfil de steamcommunity.com.";
+  if (!perfil) return mensaje;
+
+  const [, tipo, identificador] = perfil;
+  const numerico = tipo ? tipo.toLowerCase() === "profiles" : /^[0-9]{17}$/.test(identificador);
+  if (numerico && !/^[0-9]+$/.test(identificador)) return mensaje;
+  const enlace = PREFIJO_STEAM + (numerico ? "profiles/" : "id/") + identificador;
+  return enlace.length > 500 ? "El enlace de Steam es demasiado largo." : "";
+}
+
 export function vacio(v: string): boolean {
   return v.trim() === "";
 }

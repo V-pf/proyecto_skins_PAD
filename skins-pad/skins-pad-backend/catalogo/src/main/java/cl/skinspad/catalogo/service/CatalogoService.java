@@ -9,6 +9,7 @@ import cl.skinspad.catalogo.domain.Producto;
 import cl.skinspad.catalogo.dto.EstadoPublicacionInventario;
 import cl.skinspad.catalogo.dto.ImagenRequest;
 import cl.skinspad.catalogo.dto.ProductoRequest;
+import cl.skinspad.catalogo.dto.ReservaRequest;
 import cl.skinspad.catalogo.repository.CategoriaRepository;
 import cl.skinspad.catalogo.repository.ImagenProductoRepository;
 import cl.skinspad.catalogo.repository.ProductoRepository;
@@ -144,7 +145,7 @@ public class CatalogoService {
     }
 
     @Transactional
-    public List<Producto> reservar(cl.skinspad.catalogo.dto.ReservaRequest r) {
+    public List<Producto> reservar(ReservaRequest r) {
         // Se bloquean las skins en orden de ID para que las compras simultáneas sigan el mismo orden.
         var lista = r.ids().stream().distinct().sorted().map(id->productos.bloquear(id)
             .orElseThrow(()->new EntityNotFoundException("Skin inexistente"))).toList();
@@ -156,10 +157,7 @@ public class CatalogoService {
                     verificarDisponibleParaCompra(p);
                 }
                 case "DESCARTAR" -> {
-                    if (r.referencia().equals(p.getReservaPago())
-                            && (p.getEstado() == EstadoProducto.INACTIVO || p.getEstado() == EstadoProducto.ELIMINADO)) {
-                        liberarReserva(p);
-                    }
+                    if (reservaEnCurso(p, r.referencia())) liberarReserva(p);
                 }
                 case "RESERVAR" -> {
                     if(r.referencia().equals(p.getReservaPago())) continue;
@@ -173,10 +171,45 @@ public class CatalogoService {
                     if("VENDER".equals(r.accion())) p.setEstado(EstadoProducto.VENDIDO);
                     else liberarReserva(p);
                 }
+                case "RECIBIR_CUSTODIA" -> {
+                    verificarReservaEnCurso(p, r.referencia());
+                    if (p.getInventarioId() == null) {
+                        p.setInventarioId(inventario.guardarTraslado(p.getVendedorId(), InventarioClient.Traslado.desde(p)));
+                    }
+                    inventario.moverCustodia(p, "RECIBIR", r.referencia(), null);
+                }
+                case "ENTREGAR_CUSTODIA" -> {
+                    if (r.referencia().equals(p.getReservaPago()) && p.getEstado() == EstadoProducto.VENDIDO
+                            && p.getInventarioOcupadoId() == null) continue;
+                    verificarReservaEnCurso(p, r.referencia());
+                    if (p.getInventarioId() == null || r.compradorId() == null || r.compradorId().isBlank()
+                            || r.compradorId().equals(p.getVendedorId())) {
+                        throw new IllegalArgumentException("La entrega requiere una skin de inventario y un comprador.");
+                    }
+                    inventario.moverCustodia(p, "ENTREGAR", r.referencia(), r.compradorId());
+                    p.registrarVentaTransferida();
+                }
+                case "DEVOLVER_CUSTODIA" -> {
+                    if (reservaEnCurso(p, r.referencia())) {
+                        inventario.moverCustodia(p, "DEVOLVER", r.referencia(), null);
+                        liberarReserva(p);
+                    }
+                }
                 default -> throw new IllegalArgumentException("Acción inválida");
             }
         }
         return productos.saveAll(lista);
+    }
+
+    private boolean reservaEnCurso(Producto producto, String referencia) {
+        return referencia.equals(producto.getReservaPago())
+                && (producto.getEstado() == EstadoProducto.INACTIVO || producto.getEstado() == EstadoProducto.ELIMINADO);
+    }
+
+    private void verificarReservaEnCurso(Producto producto, String referencia) {
+        if (!reservaEnCurso(producto, referencia)) {
+            throw new IllegalStateException("La publicación no está reservada para esta compra.");
+        }
     }
 
     private void liberarReserva(Producto producto) {
@@ -298,7 +331,9 @@ public class CatalogoService {
         Map<Long, Producto> publicaciones = new LinkedHashMap<>();
         for (Producto p : productos.findByVendedorIdAndInventarioIdIsNotNullOrderById(usuarioId)) {
             publicaciones.merge(p.getInventarioId(), p,
-                    (anterior, reciente) -> anterior.permiteRepublicar() ? reciente : anterior);
+                    (anterior, reciente) -> anterior.permiteRepublicar()
+                            || (anterior.getEstado() == EstadoProducto.VENDIDO && anterior.getInventarioOcupadoId() == null)
+                            ? reciente : anterior);
         }
         return publicaciones.values().stream()
                 .map(p -> {
@@ -320,10 +355,6 @@ public class CatalogoService {
 
     @Transactional
     public Producto publicarDesdeInventario(InventarioAuth.Cuenta cuenta, Long itemId, BigDecimal precio) {
-        if (!cuenta.verificado()) {
-            throw new IllegalStateException(
-                    "Tu cuenta debe ser verificada por administración antes de publicar.");
-        }
         var item = inventario.verificarDisponible(cuenta.id(), itemId);
         if (productos.existsByInventarioOcupadoId(itemId)) {
             throw new IllegalStateException("El ítem no está disponible para publicar.");
@@ -331,7 +362,8 @@ public class CatalogoService {
         Producto origen = item.productoOrigenId() == null
                 ? null
                 : productos.findById(item.productoOrigenId())
-                        .filter(p -> itemId.equals(p.getInventarioId()) && cuenta.id().equals(p.getVendedorId()))
+                        .filter(p -> itemId.equals(p.getInventarioId())
+                                && (cuenta.id().equals(p.getVendedorId()) || item.ultimaVentaProductoId() != null))
                         .orElseThrow(() -> new IllegalStateException("El traslado de este ítem sigue en curso."));
         Categoria categoria = origen == null ? categoriaPara(item.tipo()) : origen.getCategoria();
         if (!categoria.isEstadoHabilitada()) {
@@ -350,8 +382,8 @@ public class CatalogoService {
         p.setEstado(EstadoProducto.ACTIVO);
         p.setInventarioId(item.id());
         p.setDescripcion("Skin publicada desde el inventario del vendedor.");
+        p.setFloatValor(origen == null ? item.floatValor() : origen.getFloatValor());
         if (origen != null) {
-            p.setFloatValor(origen.getFloatValor());
             origen.getImagenes().forEach(imagen -> agregarImagenDeInventario(p, imagen.getUrlImagen(), imagen.isEsPrincipal()));
         }
         if (p.getImagenes().isEmpty() && item.imagen() != null) {

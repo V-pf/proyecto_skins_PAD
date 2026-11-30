@@ -1,7 +1,6 @@
 package cl.skinspad.catalogo.service;
 
 import cl.skinspad.catalogo.domain.EstadoProducto;
-import cl.skinspad.catalogo.domain.ImagenProducto;
 import cl.skinspad.catalogo.client.InventarioClient;
 import cl.skinspad.catalogo.repository.ProductoRepository;
 import java.util.List;
@@ -28,16 +27,12 @@ public class TrasladoInventarioService {
       return;
     }
 
-    var imagenes = producto.getImagenes();
-    String portada = imagenes.stream().filter(ImagenProducto::isEsPrincipal).findFirst()
-        .or(() -> imagenes.stream().findFirst()).map(ImagenProducto::getUrlImagen).orElse(null);
     Long itemId = inventario.guardarTraslado(producto.getVendedorId(),
-        new InventarioClient.Traslado(id, producto.getInventarioId(), producto.getNombre(),
-            producto.getTipo(), producto.getGrado(), producto.getDesgaste(),
-            Boolean.TRUE.equals(producto.getStattrak()), producto.getFloatValor(), portada));
+        InventarioClient.Traslado.desde(producto));
     producto.setInventarioId(itemId);
-    if (producto.getEstado() != EstadoProducto.VENDIDO
-        && producto.getEstado() != EstadoProducto.ELIMINADO) {
+    if (producto.getEstado() == EstadoProducto.VENDIDO) {
+      producto.setInventarioOcupadoId(itemId);
+    } else if (producto.getEstado() != EstadoProducto.ELIMINADO) {
       producto.setEstado(EstadoProducto.ELIMINADO);
       if (producto.getMotivoRechazo() == null) {
         producto.setMotivoRechazo("Trasladada al inventario del vendedor.");

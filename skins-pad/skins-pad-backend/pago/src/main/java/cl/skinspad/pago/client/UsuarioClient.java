@@ -4,6 +4,8 @@ import cl.skinspad.pago.dto.SaldoRequest;
 import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,11 +32,23 @@ public class UsuarioClient {
 
     public void recibo(String id,String ref,String detalle){cliente.recibo(id,new UsuarioFeignClient.Recibo(ref,detalle));}
 
+    public void actualizarVerificacionPorActividad(List<String> cuentas) {
+        cliente.actualizarVerificacionPorActividad(new UsuarioFeignClient.Actividad(cuentas));
+    }
+
     public void debitar(String id, BigDecimal monto, String referencia) {
-        cliente.debitar(id, new SaldoRequest(monto, referencia));
+        debitar(id, monto, referencia, null);
     }
 
     public void abonar(String id, BigDecimal monto, String referencia) {
-        cliente.abonar(id, new SaldoRequest(monto, referencia));
+        abonar(id, monto, referencia, null);
+    }
+
+    public void debitar(String id, BigDecimal monto, String referencia, LocalDateTime fecha) {
+        cliente.debitar(id, new SaldoRequest(monto, referencia, fecha));
+    }
+
+    public void abonar(String id, BigDecimal monto, String referencia, LocalDateTime fecha) {
+        cliente.abonar(id, new SaldoRequest(monto, referencia, fecha));
     }
 }

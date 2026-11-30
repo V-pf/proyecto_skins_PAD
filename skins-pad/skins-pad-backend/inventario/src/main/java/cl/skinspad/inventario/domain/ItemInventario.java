@@ -39,6 +39,9 @@ public class ItemInventario {
 
   private boolean intercambiable;
   private boolean presente;
+  @com.fasterxml.jackson.annotation.JsonIgnore
+  private String referenciaCustodia;
+  private Long ultimaVentaProductoId;
   @Transient private Long productoId;
 
   public static String assetDeCatalogo(Long productoId) {

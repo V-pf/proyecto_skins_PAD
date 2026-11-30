@@ -5,6 +5,7 @@ import Campo from "../components/Campo";
 import MenuCuenta from "../components/MenuCuenta";
 import Migas from "../components/Migas";
 import Modal from "../components/Modal";
+import HistorialUsuario from "../components/operaciones/HistorialUsuario";
 import { useAuth } from "../context/AuthContext";
 import { useTienda } from "../context/TiendaContext";
 import { useFormulario } from "../lib/useFormulario";
@@ -21,8 +22,7 @@ interface GestionForm {
 const ACCIONES = [
   { valor: "suspender", etiqueta: "Suspender cuenta" },
   { valor: "reactivar", etiqueta: "Reactivar cuenta" },
-  { valor: "verificar", etiqueta: "Marcar como verificado" },
-  { valor: "desverificar", etiqueta: "Quitar verificación" },
+  { valor: "verificar", etiqueta: "Verificar cuenta" },
 ];
 
 function etiquetaRol(u: Usuario): string {
@@ -39,6 +39,7 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
   const [rol, setRol] = useState("");
   const [estado, setEstado] = useState("");
   const [gestionadoId, setGestionadoId] = useState<string | null>(null);
+  const [historialId, setHistorialId] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
 
   const form = useFormulario<GestionForm>(
@@ -46,11 +47,12 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
     { accion: "", motivo: "" },
     (v): Errores<GestionForm> => ({
       accion: seleccion(v.accion),
-      motivo: largo(v.motivo, 10, 200),
+      motivo: v.accion === "verificar" ? "" : largo(v.motivo, 10, 200),
     }),
   );
 
   const gestionado = usuarios.find((u) => u.id === gestionadoId) ?? null;
+  const historial = usuarios.find((u) => u.id === historialId);
   const texto = busqueda.trim().toLowerCase();
   // Filtra las cuentas por el texto de búsqueda y las opciones seleccionadas.
   const visibles = usuarios.filter(
@@ -67,7 +69,7 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
     form.reiniciar();
   }
 
-  // Permite verificar, suspender o reactivar una cuenta. Evita que un administrador suspenda su propia cuenta.
+  // Evita que un administrador suspenda su propia cuenta.
   function guardar(e: FormEvent) {
     e.preventDefault();
     void ejecutar(async () => {
@@ -84,9 +86,9 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
       } else if (accion === "reactivar") {
         await actualizarUsuario(gestionado.id, { suspendido: false, motivo });
         setAviso(`La cuenta de ${gestionado.usuario} fue reactivada.`);
-      } else {
-        await actualizarUsuario(gestionado.id, { verificado: accion === "verificar", motivo });
-        setAviso(accion === "verificar" ? `${gestionado.usuario} ahora está verificado.` : `Se quitó la verificación de ${gestionado.usuario}.`);
+      } else if (accion === "verificar") {
+        await actualizarUsuario(gestionado.id, { verificado: true });
+        setAviso(`La cuenta de ${gestionado.usuario} quedó verificada.`);
       }
       cerrar();
     });
@@ -202,16 +204,27 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
                       </span>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-light"
-                        onClick={() => {
-                          setAviso("");
-                          setGestionadoId(u.id);
-                        }}
-                      >
-                        Gestionar
-                      </button>
+                      <div className="d-flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-light"
+                          onClick={() => {
+                            setAviso("");
+                            setGestionadoId(u.id);
+                          }}
+                        >
+                          Gestionar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-light"
+                          aria-haspopup="dialog"
+                          aria-label={`Ver historial de ${u.usuario}`}
+                          onClick={() => setHistorialId(u.id)}
+                        >
+                          Historial
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -241,10 +254,14 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
             nombre="accion"
             tipo="select"
             etiqueta="Acción"
-            opciones={ACCIONES.filter(a => a.valor === "verificar" ? !gestionado?.verificado : a.valor === "desverificar" ? gestionado?.verificado : a.valor === "suspender" ? !gestionado?.suspendido : gestionado?.suspendido)}
+            opciones={ACCIONES.filter(a => {
+              if (!gestionado) return false;
+              if (a.valor === "verificar") return gestionado.rol === "cliente" && !gestionado.verificado;
+              return a.valor === "suspender" ? !gestionado.suspendido : gestionado.suspendido;
+            })}
             textoOpcionVacia="Selecciona una acción"
           />
-          <Campo
+          {form.valores.accion !== "verificar" && <Campo
             form={form}
             nombre="motivo"
             tipo="textarea"
@@ -258,7 +275,7 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
                 </span>
               </>
             }
-          />
+          />}
           <div className="d-flex gap-2">
             <button type="submit" disabled={ocupado} className="btn btn-primary">
               Guardar
@@ -273,6 +290,11 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
           </div>
         </form>
       </Modal>
+      {historial && (
+        <Modal abierto desplazable titulo={`Historial de ${historial.usuario}`} onCerrar={() => setHistorialId(null)}>
+          <HistorialUsuario key={historial.id} usuarioId={historial.id} usuarios={usuarios} />
+        </Modal>
+      )}
     </div>
   );
 }

@@ -20,7 +20,6 @@ public class CustodiaTransactions {
  private final UsuarioClient usuarios;
  @Value("${escrow.aceptacion-horas:24}") private long aceptarHoras=24;
  @Value("${escrow.entrega-horas:48}") private long entregaHoras=48;
- @Value("${escrow.recepcion-horas:72}") private long recibirHoras=72;
  private Pago pago(Long id){return pagos.bloquear(id).orElseThrow();}
  private Operacion operacion(Long id){return operaciones.bloquear(id).orElseThrow();}
  @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public void procesarPago(Long id){
@@ -50,7 +49,8 @@ public class CustodiaTransactions {
          asientos.save(new AsientoCustodia(o, "RETENCION", Math.addExact(o.precioEnPesos(), o.getComision()), p.getUsuarioId()));
        }
        eventos.save(new EventoOperacion(o, "SISTEMA", "VERIFICAR",
-           simulado ? "Pago simulado. Esperando al vendedor." : "Fondos retenidos. Esperando al vendedor."));
+           simulado ? "Pago simulado. Pendiente de recepción por el personal."
+               : "Fondos recibidos en custodia. Pendiente de recepción de la skin por el personal."));
      }
      p.setEstado(EstadoPago.APROBADO);
    }
@@ -65,49 +65,99 @@ public class CustodiaTransactions {
    boolean autorizado=switch(a){
      case ACEPTAR,RECHAZAR,ENTREGAR -> !admin && o.getVendedorId().equals(actor);
      case RECIBIR,DISPUTAR -> !admin && o.getCompradorId().equals(actor);
-     case CONGELAR,RESOLVER_COMPRADOR,RESOLVER_VENDEDOR -> admin;
+     case RECIBIR_CUSTODIA,CONGELAR,RESOLVER_COMPRADOR,RESOLVER_VENDEDOR -> admin;
      case CANCELAR -> !admin && o.getCompradorId().equals(actor);
      case AUTO_LIBERAR,EXPIRAR -> sistema;
      default -> false;
    };
    if(!autorizado)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
-   if((admin || a==DISPUTAR || a==RECHAZAR) && (motivo==null || motivo.isBlank()))throw new IllegalArgumentException("Motivo obligatorio");
+   if(((admin && a!=RECIBIR_CUSTODIA) || a==DISPUTAR || a==RECHAZAR)
+       && (motivo==null || motivo.isBlank()))throw new IllegalArgumentException("Motivo obligatorio");
    if(motivo!=null && motivo.length()>1000)throw new IllegalArgumentException("Motivo demasiado largo");
+   retirarEntregaPendienteAnterior(o);
    if(o.getAccionPendiente()!=null){if(o.getAccionPendiente().equals(a.name()) && actor.equals(o.getActorPendiente()))return;throw new IllegalStateException("Acción en recuperación; no se puede iniciar otra");}
-   if(eventos.findByOperacionIdOrderById(id).stream().anyMatch(e->e.getAccion().equals(a.name()) && e.getActor().equals(actor)))return;
+   var historial = eventos.findByOperacionIdOrderById(id);
+   if(historial.stream().anyMatch(e->e.getAccion().equals(a.name()) && e.getActor().equals(actor)))return;
    if(sistema && (o.getVence()==null || o.getVence().isAfter(Instant.now())))throw new IllegalStateException("El plazo no venció");
-   if(!sistema && (a==ACEPTAR || a==ENTREGAR) && o.getVence()!=null && !o.getVence().isAfter(Instant.now()))throw new IllegalStateException("Plazo vencido");
-   MaquinaOperacion.siguiente(o.getEstado(), a, o.isRetenido() || Boolean.TRUE.equals(p.getSimulado()));
+   if(!sistema && (a==ACEPTAR || a==RECIBIR_CUSTODIA) && o.getVence()!=null && !o.getVence().isAfter(Instant.now()))throw new IllegalStateException("Plazo vencido");
+   MaquinaOperacion.siguiente(o.getEstado(), a, o.isRetenido() || Boolean.TRUE.equals(p.getSimulado()),
+       MaquinaOperacion.entrega(o.getEstado(), historial));
    o.setAccionPendiente(a.name());o.setActorPendiente(actor);o.setMotivoPendiente(motivo);o.setSincronizado(false);
  }
- @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public void procesar(Long id){
+ @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public boolean procesar(Long id){
    var p=pago(operaciones.pagoId(id));var o=operacion(id);
-   if(o.getAccionPendiente()==null)return;
+   retirarEntregaPendienteAnterior(o);
+   if(o.getAccionPendiente()==null)return false;
    var a=MaquinaOperacion.Accion.valueOf(o.getAccionPendiente());
-   var siguiente=MaquinaOperacion.siguiente(o.getEstado(),a,o.isRetenido() || Boolean.TRUE.equals(p.getSimulado()));
+   var entrega = MaquinaOperacion.entrega(o.getEstado(), eventos.findByOperacionIdOrderById(id));
+   var siguiente = MaquinaOperacion.siguiente(o.getEstado(), a,
+       o.isRetenido() || Boolean.TRUE.equals(p.getSimulado()), entrega);
    String actor=o.getActorPendiente();
-   if(siguiente==EstadoOperacion.COMPLETADA){
-     catalogo.reservar(new CatalogoPagoClient.Reserva(p.getPedidoId(),List.of(o.getProductoId()),"VENDER"));
-     if (o.isRetenido()) {
-       usuarios.abonar(o.getVendedorId(), BigDecimal.valueOf(o.precioEnPesos()), "ESCROW-LIBERAR-" + o.getId());
-       asientos.save(new AsientoCustodia(o, "LIBERACION", o.precioEnPesos(), actor));
-       asientos.save(new AsientoCustodia(o, "COMISION", o.getComision(), actor));
-       o.setRetenido(false);
+   String motivo = o.getMotivoPendiente();
+   if (a == RECIBIR_CUSTODIA) {
+     moverPublicacion(p, o, "RECIBIR_CUSTODIA", null);
+   } else if (a == ENTREGAR) {
+     moverPublicacion(p, o, "ENTREGAR_CUSTODIA", o.getCompradorId());
+     liberarFondos(o, actor);
+   } else if (siguiente == EstadoOperacion.COMPLETADA) {
+     // Las entregas anteriores a la mediación conservan la liquidación al confirmar o vencer.
+     if (entrega == MaquinaOperacion.Entrega.ANTERIOR) {
+       moverPublicacion(p, o, "VENDER", null);
+       liberarFondos(o, actor);
      }
      o.setCompletada(Instant.now());
-   } else if(siguiente==EstadoOperacion.REEMBOLSADA || siguiente==EstadoOperacion.CANCELADA){
-     if(o.isRetenido()){usuarios.abonar(o.getCompradorId(),BigDecimal.valueOf(Math.addExact(o.precioEnPesos(),o.getComision())),"ESCROW-REEMBOLSO-"+o.getId());asientos.save(new AsientoCustodia(o,"REEMBOLSO",Math.addExact(o.precioEnPesos(),o.getComision()),actor));o.setRetenido(false);}
-     // DESCARTAR no toca una reserva que ya pertenezca a otra operación.
-     catalogo.reservar(new CatalogoPagoClient.Reserva(p.getPedidoId(),List.of(o.getProductoId()),"DESCARTAR"));
+   } else if (siguiente == EstadoOperacion.REEMBOLSADA || siguiente == EstadoOperacion.CANCELADA) {
+     moverPublicacion(p, o,
+         entrega == MaquinaOperacion.Entrega.EN_CUSTODIA ? "DEVOLVER_CUSTODIA" : "DESCARTAR", null);
+     if (o.isRetenido()) {
+       long devolucion = Math.addExact(o.precioEnPesos(), o.getComision());
+       usuarios.abonar(o.getCompradorId(), BigDecimal.valueOf(devolucion), "ESCROW-REEMBOLSO-" + o.getId());
+       asientos.save(new AsientoCustodia(o, "REEMBOLSO", devolucion, actor));
+       o.setRetenido(false);
+     }
      if(a==RECHAZAR)o.setCausa("RECHAZADA_POR_VENDEDOR");else if(a==EXPIRAR)o.setCausa("EXPIRADA");else o.setCausa(a.name());
    }
-   o.setEstado(siguiente);o.setActualizada(Instant.now());
-   o.setVence(siguiente==EstadoOperacion.ACEPTADA_POR_VENDEDOR?Instant.now().plus(Duration.ofHours(entregaHoras)):siguiente==EstadoOperacion.ENTREGADA?Instant.now().plus(Duration.ofHours(recibirHoras)):null);
-   eventos.save(new EventoOperacion(o,actor,a.name(),o.getMotivoPendiente()));o.setAccionPendiente(null);o.setActorPendiente(null);o.setMotivoPendiente(null);o.setSincronizado(true);o.setErrorSincronizacion(null);
+   Instant ahora = Instant.now();
+   o.setEstado(siguiente);
+   o.setActualizada(ahora);
+   o.setVence(switch (siguiente) {
+     case PAGO_RETENIDO -> ahora.plus(Duration.ofHours(aceptarHoras));
+     case ACEPTADA_POR_VENDEDOR -> ahora.plus(Duration.ofHours(entregaHoras));
+     default -> null;
+   });
+   eventos.save(new EventoOperacion(o, actor, a.name(), motivo));
+   limpiarPendiente(o);
    var os=operaciones.findByPagoIdOrderById(p.getId());
    p.setLiquidado(os.stream().allMatch(x->MaquinaOperacion.terminal(x.getEstado())));
    if(os.stream().allMatch(x->x.getEstado()==EstadoOperacion.REEMBOLSADA))p.setEstado(EstadoPago.REEMBOLSADO);
    else if(os.stream().allMatch(x->x.getEstado()==EstadoOperacion.CANCELADA))p.setEstado(EstadoPago.RECHAZADO);
+   return siguiente == EstadoOperacion.COMPLETADA;
+ }
+
+ private void moverPublicacion(Pago p, Operacion o, String accion, String compradorId) {
+   catalogo.reservar(new CatalogoPagoClient.Reserva(p.getPedidoId(), List.of(o.getProductoId()), accion, compradorId));
+ }
+
+ private void liberarFondos(Operacion o, String actor) {
+   if (!o.isRetenido()) return;
+   usuarios.abonar(o.getVendedorId(), BigDecimal.valueOf(o.precioEnPesos()), "ESCROW-LIBERAR-" + o.getId());
+   asientos.save(new AsientoCustodia(o, "LIBERACION", o.precioEnPesos(), actor));
+   asientos.save(new AsientoCustodia(o, "COMISION", o.getComision(), actor));
+   o.setRetenido(false);
+ }
+
+ private void retirarEntregaPendienteAnterior(Operacion o) {
+   if (o.getEstado() == EstadoOperacion.ACEPTADA_POR_VENDEDOR && ENTREGAR.name().equals(o.getAccionPendiente())) {
+     limpiarPendiente(o);
+   }
+ }
+
+ private void limpiarPendiente(Operacion o) {
+   o.setAccionPendiente(null);
+   o.setActorPendiente(null);
+   o.setMotivoPendiente(null);
+   o.setSincronizado(true);
+   o.setErrorSincronizacion(null);
  }
  @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public void fallo(Long id){pago(operaciones.pagoId(id));var o=operacion(id);o.setErrorSincronizacion("Sincronización pendiente; se reintentará sin duplicar movimientos");}
 }

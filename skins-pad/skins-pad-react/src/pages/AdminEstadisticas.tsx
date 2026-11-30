@@ -9,6 +9,7 @@ import { PeriodFilter } from '../components/stats/PeriodFilter';
 import { RankingList } from '../components/stats/RankingList';
 import { DataTable } from '../components/stats/DataTable';
 import { dateLabel, exportCsv, labels, money, number } from '../lib/stats/format';
+import { MEDIOS_DE_PAGO, nombreMedioPago } from '../lib/formato';
 import { range } from '../lib/stats/period';
 import type { Group, Summary } from '../lib/stats/types';
 import '../components/stats/stats.css';
@@ -26,7 +27,8 @@ function ResumenCustodia({ groups }: { groups: Group[] }) {
     .reduce((total, g) => total + g.count, 0);
   const nombres: Record<string, string> = {
     PAGO_PENDIENTE: 'Pago pendiente', PAGO_RETENIDO: 'Pago retenido',
-    ACEPTADA_POR_VENDEDOR: 'Aceptada por el vendedor', ENTREGADA: 'Entregada',
+    ACEPTADA_POR_VENDEDOR: 'Aceptada por el vendedor', RECIBIDA_EN_CUSTODIA: 'Skin recibida en custodia',
+    ENTREGADA: 'Entregada al comprador',
     EN_DISPUTA: 'En disputa', CONGELADA: 'Congelada', COMPLETADA: 'Completada',
     REEMBOLSADA: 'Reembolsada', CANCELADA: 'Cancelada',
     EXPIRADA: 'Expirada', RECHAZADA_POR_VENDEDOR: 'Rechazada por el vendedor',
@@ -45,10 +47,21 @@ export default function AdminEstadisticas() {
   const [params,setParams]=useSearchParams();
   const [measure,setMeasure]=useState<'gross'|'operations'>('gross');
   const [options,setOptions]=useState<{id:number;name:string}[]>([]);
-  const effective=useMemo(()=>{const p=new URLSearchParams(params);if(!p.has('period'))p.set('period',p.has('from')?'custom':'30');if(!p.has('from')&&p.get('period')!=='all'){const r=range(p.get('period')!);p.set('from',r.from);if(!p.has('to'))p.set('to',r.to);}return p;},[params]);
+  const effective = useMemo(() => {
+    const p = new URLSearchParams(params);
+    if (!p.has('period')) p.set('period', p.has('from') ? 'custom' : '30');
+    if (!p.has('from') && p.get('period') !== 'all') {
+      const r = range(p.get('period')!);
+      p.set('from', r.from);
+      if (!p.has('to')) p.set('to', r.to);
+    }
+    if (!MEDIOS_DE_PAGO.some(medio => medio.id === p.get('metodoPago'))) p.delete('metodoPago');
+    return p;
+  }, [params]);
   useEffect(()=>{if(params.toString()!==effective.toString())setParams(effective,{replace:true});},[params,effective,setParams]);
   const query=new URLSearchParams([...effective].filter(([k])=>['from','to','compare','categoria','metodoPago'].includes(k))).toString();
   const load=useStats(query),data=load.datos;
+  const operationStates = data?.funnel.filter(group => group.key !== 'RECHAZADO') ?? [];
   useEffect(()=>{if(data)setOptions(data.categoryOptions);},[data]);
   const loading=load.cargaInicial,retry=()=>void load.recargar(),compare=effective.get('compare')==='true';
   const catalogError=load.error||data?.errors.catalog;
@@ -64,13 +77,13 @@ export default function AdminEstadisticas() {
     {key:'conversion',label:'Conversión de publicaciones',kind:'percent',help:'Proxy de cohorte: publicaciones creadas en el período que aparecen en una compra aprobada creada en ese período / publicaciones creadas. No es conversión desde aprobación de publicación: esa fecha no existe. Sin método de pago y sin cohorte vacía.'},
   ];
   return <div className="stats-dashboard"><AlertasSoporte/>
-    <div className="stats-heading"><p>Actividad comercial y control de operaciones <span>· CLP · America/Santiago</span></p><button className="stats-button" disabled={loading||!!load.error||!data?.sales.length} onClick={()=>exportCsv([['Operación','Publicación ID','Nombre','Fecha de creación pago (America/Santiago)','Categoría','Vendedor ID','Método','Sin comisión CLP','Bruto atribuido CLP','Estado'],...data!.sales.map(r=>[r.paymentId,r.productId,r.name,r.date,r.category,r.sellerId,r.method,r.net,r.gross,r.state])])}>↓ Exportar CSV</button></div>
+    <div className="stats-heading"><p>Actividad comercial y control de operaciones</p><button className="stats-button" disabled={loading||!!load.error||!data?.sales.length} onClick={()=>exportCsv([['Operación','Publicación ID','Nombre','Fecha de creación pago (America/Santiago)','Categoría','Vendedor ID','Método','Sin comisión CLP','Bruto atribuido CLP','Estado'],...data!.sales.map(r=>[r.paymentId,r.productId,r.name,r.date,r.category,r.sellerId,nombreMedioPago(r.method),r.net,r.gross,r.state])])}>↓ Exportar CSV</button></div>
     <PeriodFilter params={effective} setParams={setParams} categories={options}/>
     <p className="stats-period-note">{data?`${data.from??'Inicio del historial'} → ${data.to}`:'Consultando período'} · Fecha de finalización (histórico: creación del pago){data?.previous&&` · Comparación: ${data.compareFrom} → ${data.compareTo}`}</p>
     {load.error&&<div className="stats-error" role="alert">{load.error} <button className="stats-button" onClick={retry}>Reintentar</button></div>}
-    <div className="stats-kpis">{kpis.map(k=>{const value=data?.current[k.key]??null;return <KpiCard key={k.key} label={k.label} raw={value} previous={data?.previous?.[k.key]} compare={compare} help={k.help} loading={loading} error={k.key==='conversion'?catalogError:moneyError} value={k.kind==='money'?money(value):value===null?'No disponible':number(value)+(k.kind==='percent'?'%':'')} detail={k.key==='gross'&&data?`Sin comisión: ${money(data.current.net)}`:k.key==='commission'&&data?`Promedio: ${number(data.current.averageCommission)}${data.current.averageCommission==null?'':'% del precio'}`:undefined}/>;})}</div>
-    <ChartCard {...base} title="Custodia y entregas" help="Operaciones por skin creadas en el período. Total retenido incluye aceptadas, entregadas, disputas y congeladas con fondos. Expiradas y rechazadas son causas de reembolso, no importes adicionales." error={moneyError}><ResumenCustodia groups={data?.custody??[]}/></ChartCard>
-    <div className="stats-charts">
+    <div className="stats-kpis">{kpis.map(k=>{const value=data?.current[k.key]??null;return <KpiCard key={k.key} label={k.label} raw={value} previous={data?.previous?.[k.key]} compare={compare} help={k.help} loading={loading} error={k.key==='conversion'?catalogError:moneyError} value={k.kind==='money'?money(value):value===null?'No disponible':number(value)+(k.kind==='percent'?'%':'')}/>;})}</div>
+    <ChartCard {...base} title="Custodia y entregas" help="Operaciones por skin creadas en el período. El total retenido suma los pagos que siguen en custodia. Expiradas y rechazadas identifican causas de devolución." error={moneyError}><ResumenCustodia groups={data?.custody??[]}/></ChartCard>
+    <div className="stats-charts stats-secondary">
       <ChartCard {...base} title="Evolución de ventas" help="Ventas nuevas agrupadas por finalización; históricas por creación del pago. Días y meses civiles de Santiago. Los períodos sin operaciones muestran cero." error={moneyError} empty={!data?.current.operations} actions={<label className="stats-inline-label">Ver<select aria-label="Métrica del gráfico temporal" value={measure} onChange={e=>setMeasure(e.target.value as typeof measure)}><option value="gross">Monto bruto</option><option value="operations">Operaciones</option></select></label>}>
         <div className="stats-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data?.timeline??[]} accessibilityLayer margin={{top:12,right:12,bottom:12,left:16}}><CartesianGrid vertical={false} stroke="#344357"/><XAxis dataKey="date" stroke="#b9c7d8" tickFormatter={v=>dateLabel(String(v),monthly)} minTickGap={28}/><YAxis width={92} stroke="#b9c7d8" tickFormatter={v=>measure==='gross'?money(Number(v)):number(Number(v))} allowDecimals={false}/><Tooltip contentStyle={{background:'#172333',border:'1px solid #697e99',color:'#f2f6fc'}} labelFormatter={v=>dateLabel(String(v),monthly)} formatter={v=>[measure==='gross'?money(Number(v)):number(Number(v)),measure==='gross'?'Ventas brutas':'Operaciones']}/><Bar dataKey={measure} fill="#63b3ff" radius={[4,4,0,0]} maxBarSize={56} isAnimationActive={false}/></BarChart></ResponsiveContainer></div>
         <details className="stats-accessible-data"><summary>Ver datos del gráfico</summary><table><thead><tr><th>Período</th><th>Bruto</th><th>Operaciones</th></tr></thead><tbody>{data?.timeline.map(b=><tr key={b.date}><td>{dateLabel(b.date,monthly)}</td><td>{money(b.gross)}</td><td>{b.operations}</td></tr>)}</tbody></table></details>
@@ -80,24 +93,39 @@ export default function AdminEstadisticas() {
         <ul className="stats-category-legend">{data?.categories.map((c,i)=><li key={c.key}><span style={{background:colors[i%colors.length]}} aria-hidden="true"/><b>{c.label}</b><span>{c.count} · {number(data.current.units?c.count/data.current.units*100:0)}%</span></li>)}</ul>
       </ChartCard>
     </div>
-    <div className="stats-three">
-      <ChartCard {...base} title="Skins más vendidas" help="Nombre normalizado; misma arma y skin si el nombre del catálogo es consistente. Desempate por ingreso sin comisión. No existe un identificador canónico de modelo de skin." error={catalogError} empty={!data?.skins.length}><RankingList items={data?.skins??[]}/></ChartCard>
+    <div className="stats-two">
+      <ChartCard
+        {...base}
+        title="Skins más vendidas"
+        help="Agrupa las ventas de distintas publicaciones por nombre de la skin. Ordena por copias vendidas y, en caso de empate, por el importe sin comisión."
+        error={catalogError}
+        empty={!data?.skins.length}
+      >
+        <RankingList items={data?.skins ?? []} />
+      </ChartCard>
       <ChartCard {...base} title="Top vendedores" help="Agrupados por vendedor_id y ordenados por ingreso sin comisión. Se muestran identificadores, no correos ni datos personales." error={catalogError} empty={!data?.sellers.length}><RankingList items={data?.sellers??[]}/></ChartCard>
-      <ChartCard {...base} title="Métodos de pago" help="Compras con ventas completadas e importe bruto. Los pagos con varias skins se cuentan una sola vez." error={moneyError} empty={!data?.methods.length}><GroupTable groups={data?.methods??[]}/></ChartCard>
     </div>
     <div className="stats-two">
       <ChartCard {...base} title="Operaciones que requieren atención" help="Alertas dentro de los filtros seleccionados. Umbral de pendiente: 24 horas desde creación. Rechazos y reembolsos muestran el estado actual; no existe su fecha de transición." error={moneyError}>
         {data?.alerts.length?<ul className="stats-alerts">{data.alerts.map(a=><li key={a.label}><span aria-hidden="true">{a.kind==='warning'?'⚠':'ⓘ'}</span><div><strong>{a.count} · {a.label}</strong><Link to={a.href}>Revisar en Gestión de Pagos →</Link></div></li>)}</ul>:<p className="stats-empty">Sin alertas en la selección.</p>}
       </ChartCard>
-      <ChartCard {...base} title="Estado de las operaciones" help="Distribución de estados actuales; no es un embudo de transiciones históricas. Conteo de pagos únicos e importe bruto de cada estado." error={moneyError} empty={!data?.funnel.some(g=>g.count)}><GroupTable groups={data?.funnel??[]}/></ChartCard>
+      <ChartCard
+        {...base}
+        title="Estado de las operaciones"
+        help="Distribución de estados actuales; no es un embudo de transiciones históricas. Conteo de pagos únicos e importe bruto de cada estado."
+        error={moneyError}
+        empty={!operationStates.some(group => group.count)}
+      >
+        <GroupTable groups={operationStates} />
+      </ChartCard>
     </div>
     <ChartCard {...base} title="Publicaciones vendidas" help="Las mismas líneas aprobadas usadas en los KPI, rankings y gráficos. CSV exporta todas las filas del período, sin limitarse a la página de la tabla." error={moneyError} empty={!data?.sales.length}><DataTable rows={data?.sales??[]}/></ChartCard>
     <div className="stats-three stats-secondary">
       <ChartCard {...base} title="Comportamiento de clientes" help="Clientes registrados actuales, excluyendo administradores. Actividad: compras aprobadas en el período. No existe fecha de registro para filtrar altas." error={load.error||data?.errors.users||data?.errors.catalog}>
         <dl><dt>Clientes con ventas aprobadas</dt><dd>{data?`${data.users.sellers} de ${data.users.registered} (${number(data.users.sellerPercent)}%)`:'—'}</dd><dt>Compradores activos</dt><dd>{number(data?.users.buyers)}</dd><dt>Publicaciones creadas en el período</dt><dd>{number(data?.current.created)}</dd></dl>
       </ChartCard>
-      <ChartCard {...base} title="Publicaciones y moderación" help="Estados actuales de las publicaciones creadas en el período, filtradas por categoría. No se filtran por método de pago. Los motivos son texto libre, sin taxonomía normalizada." error={catalogError} empty={!data?.publicationStates.length}>
-        <GroupTable groups={data?.publicationStates??[]} amount={false}/><details><summary>Motivos registrados</summary><GroupTable groups={data?.rejectionReasons??[]} amount={false}/></details>
+      <ChartCard {...base} title="Publicaciones y moderación" help="Estados actuales de las publicaciones creadas en el período, filtradas por categoría. No se filtran por método de pago." error={catalogError} empty={!data?.publicationStates.length}>
+        <GroupTable groups={data?.publicationStates ?? []} amount={false} />
       </ChartCard>
       <ChartCard {...base} title="Atributos de skins vendidas" help="Atributos actuales del catálogo para las líneas vendidas. Precios históricos en CLP; float nulo (por ejemplo stickers) queda fuera del cálculo, nunca se trata como cero." error={catalogError} empty={!data?.current.units}>
         <dl><dt>Precio mínimo / máximo</dt><dd>{money(data?.attributes.priceMin)} / {money(data?.attributes.priceMax)}</dd><dt>Mediana del precio</dt><dd>{money(data?.attributes.priceMedian)}</dd><dt>Float mínimo / máximo / promedio</dt><dd>{[data?.attributes.floatMin,data?.attributes.floatMax,data?.attributes.floatAverage].map(v=>v==null?'Sin dato':v.toFixed(5)).join(' / ')}</dd></dl>

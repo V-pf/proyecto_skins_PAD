@@ -4,6 +4,16 @@ export function formatoCLP(n: number): string {
   return "$" + Math.round(n).toLocaleString("es-CL");
 }
 
+export const MEDIOS_DE_PAGO = [
+  { id: "MERCADO_PAGO", nombre: "Mercado Pago" },
+  { id: "SALDO", nombre: "Saldo interno" },
+  { id: "TARJETA", nombre: "Tarjeta" },
+] as const;
+
+export function nombreMedioPago(metodo: string): string {
+  return MEDIOS_DE_PAGO.find(medio => medio.id === metodo)?.nombre ?? "Otro medio";
+}
+
 export function formatoFloat(f: number | null): string {
   return f === null ? "—" : f.toFixed(4).replace(".", ",");
 }

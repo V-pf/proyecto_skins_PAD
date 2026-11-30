@@ -157,9 +157,13 @@ public class AccesoFilter implements GlobalFilter, Ordered {
       return cliente.get().uri((p.startsWith("/api/tickets")?tickets:reportes)+"/api/soporte/acceso?tipo="+tipo+"&id="+objetivo).header("Authorization","Bearer "+token).retrieve().bodyToMono(Map.class).map(v->Boolean.TRUE.equals(v.get("permitido"))).onErrorReturn(false);
     }
     if(p.matches("/api/pagos/[0-9]+/(confirmar|rechazar|reembolsar)"))return Mono.just(false);
-    if(p.matches("/api/pagos/[0-9]+/comprobante(/verificar)?") && !leer)return Mono.just(false);
+    if(p.matches("/api/pagos/[0-9]+/comprobante(/.*)?"))return Mono.just(false);
     if (p.startsWith("/api/operaciones")) {
       if(p.equals("/api/operaciones"))return Mono.just(leer);
+      if (p.matches("/api/operaciones/usuario/[^/]+")) return Mono.just(admin && leer);
+      if (p.matches("/api/operaciones/[0-9]+/recibir-custodia") && m.equals("POST")) {
+        return Mono.just(admin);
+      }
       if(p.matches("/api/operaciones/[0-9]+(/.*)?"))return cliente.get().uri(pagos+"/api/operaciones/"+p.split("/")[3]).header("Authorization","Bearer "+token).retrieve().bodyToMono(Map.class).map(v->{
         Map o=(Map)v.get("operacion");String action=p.substring(p.lastIndexOf('/')+1);
         if(leer)return admin || id.equals(o.get("compradorId")) || id.equals(o.get("vendedorId"));
@@ -184,6 +188,8 @@ public class AccesoFilter implements GlobalFilter, Ordered {
     }
     if (p.equals("/api/auth/logout")) return Mono.just(true);
     if (p.equals("/api/pagos/checkout")) return Mono.just(!admin);
+    if (p.equals("/api/pagos/recargas")) return Mono.just(m.equals("POST") && "cliente".equals(u.get("rol")));
+    if (p.equals("/api/pagos/metodos")) return Mono.just(leer && !admin);
     if (admin && (p.startsWith("/api/carritos") || p.endsWith("/retiros") || p.endsWith("/perfil") || (p.equals("/api/productos") && m.equals("POST")))) return Mono.just(false);
     if (admin) return Mono.just(true);
     if (p.equals("/api/usuarios/" + id + "/retiros") || p.equals("/api/usuarios/" + id + "/perfil"))
@@ -196,7 +202,7 @@ public class AccesoFilter implements GlobalFilter, Ordered {
           .map(c -> id.equals(c.get("usuarioId")));
     if (p.matches("/api/pagos/[0-9]+(/.*)?"))
       return cliente.get().uri(pagos + "/api/pagos/" + p.split("/")[3]).header("Authorization","Bearer "+token).retrieve().bodyToMono(Map.class)
-          .map(c -> id.equals(c.get("usuarioId")) && (leer || p.endsWith("/comprobante")));
+          .map(c -> id.equals(c.get("usuarioId")) && leer);
     if (p.matches("/api/productos/[0-9]+/imagenes(/[0-9]+)?"))
       return recurso(productos + "/api/productos/" + p.split("/")[3])
           .map(
@@ -211,8 +217,7 @@ public class AccesoFilter implements GlobalFilter, Ordered {
         id.equals(body.get("vendedorId")) && u.get("username").equals(body.get("vendedor"));
     if (p.equals("/api/productos"))
       return Mono.just(
-          Boolean.TRUE.equals(u.get("verificado"))
-              && autor
+          autor
               && m.equals("POST")
               && "PENDIENTE_APROBACION".equals(body.get("estado")));
     if (p.matches("/api/productos/[0-9]+") && m.equals("PUT"))

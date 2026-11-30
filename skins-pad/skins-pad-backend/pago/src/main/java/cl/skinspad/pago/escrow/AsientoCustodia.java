@@ -10,5 +10,14 @@ public class AsientoCustodia {
  @Column(nullable=false,updatable=false) private long monto;
  @Column(nullable=false,updatable=false,length=80) private String actor;
  @Column(nullable=false,updatable=false) private Instant fecha=Instant.now();
- public AsientoCustodia(Operacion o,String tipo,long monto,String actor){this.operacionId=o.getId();this.tipo=tipo;this.monto=monto;this.actor=actor;}
+ public AsientoCustodia(Operacion o,String tipo,long monto,String actor){
+  this(o, tipo, monto, actor, Instant.now());
+ }
+ public AsientoCustodia(Operacion o, String tipo, long monto, String actor, Instant fecha) {
+  this.operacionId = o.getId();
+  this.tipo = tipo;
+  this.monto = monto;
+  this.actor = actor;
+  this.fecha = fecha;
+ }
 }

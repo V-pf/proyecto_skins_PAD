@@ -11,5 +11,18 @@ public class SoporteEvento {
  @Column(updatable=false,length=200) private String anterior;
  @Column(updatable=false,length=200) private String nuevo;
  @Column(updatable=false,length=1200) private String motivo;
- public SoporteEvento(String e,Long id,String actor,String accion,Object a,Object b,String m){entidad=e;entidadId=id;autor=actor;this.accion=accion;anterior=a==null?null:a.toString();nuevo=b==null?null:b.toString();motivo=m;}
+ public SoporteEvento(String e,Long id,String actor,String accion,Object a,Object b,String m){
+  this(e, id, actor, accion, a, b, m, Instant.now());
+ }
+ SoporteEvento(String entidad, Long entidadId, String autor, String accion, Object anterior, Object nuevo,
+     String motivo, Instant fecha) {
+  this.entidad = entidad;
+  this.entidadId = entidadId;
+  this.autor = autor;
+  this.accion = accion;
+  this.anterior = anterior == null ? null : anterior.toString();
+  this.nuevo = nuevo == null ? null : nuevo.toString();
+  this.motivo = motivo;
+  this.fecha = fecha;
+ }
 }

@@ -23,6 +23,6 @@ public class MigracionColumnaPerfilSteam implements ApplicationRunner {
             }
             return false;
         });
-        if (tieneEnlace) jdbc.execute("ALTER TABLE usuarios DROP COLUMN link_steam");
+        if (!tieneEnlace) jdbc.execute("ALTER TABLE usuarios ADD COLUMN link_steam VARCHAR(500)");
     }
 }

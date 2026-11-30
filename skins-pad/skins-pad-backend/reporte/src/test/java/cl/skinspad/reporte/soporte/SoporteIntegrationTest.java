@@ -12,12 +12,62 @@ class SoporteIntegrationTest {
   when(usuarios.obtener(anyString())).thenAnswer(x->new SoporteUsuarioClient.Usuario(x.getArgument(0),((String)x.getArgument(0)).startsWith("admin")?"admin":"cliente",false));
   when(catalogo.obtener(anyLong())).thenAnswer(x->skin(x.getArgument(0),100));when(catalogo.listar()).thenReturn(List.of());
  }
- SoporteCatalogoClient.Publicacion skin(long id,int precio){return new SoporteCatalogoClient.Publicacion(id,"AK-47 | Redline","seller","rifle","ft",false,new BigDecimal("0.2"),"clasificado",BigDecimal.valueOf(precio),"ACTIVO",false);}
+ SoporteCatalogoClient.Publicacion skin(long id, int precio) { return skin(id, precio, null); }
+ SoporteCatalogoClient.Publicacion skin(long id, int precio, Boolean revisionApta) {
+  return new SoporteCatalogoClient.Publicacion(id, "AK-47 | Redline", "seller", "rifle", "ft",
+      false, new BigDecimal("0.2"), "clasificado", BigDecimal.valueOf(precio), "ACTIVO", false, revisionApta);
+ }
  JsonNode enviar(String ruta,String usuario,Object body,int status)throws Exception{var result=mvc.perform(post(ruta).header("Authorization","Bearer "+usuario).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body))).andExpect(status().is(status)).andReturn();return result.getResponse().getContentAsString().isBlank()?mapper.createObjectNode():mapper.readTree(result.getResponse().getContentAsString());}
  Map<String,Object> reporte(String tipo,String id){return Map.of("tipoObjetivo",tipo,"objetivoId",id,"motivo","OTRO","descripcion","Descripción del problema");}
  long reporte()throws Exception{return enviar("/api/reportes","buyer",reporte("PUBLICACION","1"),201).get("id").asLong();}
  Map<String,Object> resolver(long id,String accion,String estado){return Map.of("version",reportes.findById(id).orElseThrow().getVersion(),"estado",estado,"accion",accion,"motivo","Comprobado por soporte","resumenPublico","Revisamos tu solicitud","confirmado",true);}
  @Test void duplicadosYAutoreporte()throws Exception{reporte();enviar("/api/reportes","buyer",reporte("PUBLICACION","01"),409);enviar("/api/reportes","seller",reporte("PUBLICACION","1"),400);enviar("/api/reportes","buyer",reporte("USUARIO","buyer"),400);assertEquals(1,reportes.count());}
+ @Test void publicacionYaAptaRechazaYConservaElReporte() throws Exception {
+  when(catalogo.obtener(1L)).thenReturn(skin(1, 100, true));
+  var respuesta = enviar("/api/reportes", "buyer", reporte("PUBLICACION", "1"), 201);
+  long id = respuesta.get("id").asLong();
+  var guardado = reportes.findById(id).orElseThrow();
+
+  assertEquals(Estado.RECHAZADO, guardado.getEstado());
+  assertEquals(Accion.SIN_ACCION, guardado.getAccionTomada());
+  assertNull(guardado.getClaveAbierta());
+  assertNotNull(guardado.getFechaResolucion());
+  assertTrue(respuesta.get("resolucion").asText().contains("marcada como apta"));
+  assertTrue(eventos.findByEntidadAndEntidadIdOrderById("REPORTE", id).stream()
+      .anyMatch(e -> "SISTEMA".equals(e.getAutor()) && "RECHAZO_AUTOMATICO".equals(e.getAccion())));
+  assertTrue(avisos.findTop50ByDestinatarioOrderByIdDesc("ADMIN").isEmpty());
+  verify(catalogo, never()).despublicar(anyLong(), any());
+
+  mvc.perform(get("/api/admin/reportes/publicaciones").header("Authorization", "Bearer admin"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$[0].objetivoId").value("1"))
+      .andExpect(jsonPath("$[0].total").value(1))
+      .andExpect(jsonPath("$[0].pendientes").value(0));
+  mvc.perform(get("/api/admin/reportes/publicaciones/1").header("Authorization", "Bearer admin"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.reportes[0].id").value(id))
+      .andExpect(jsonPath("$.reportes[0].estado").value("RECHAZADO"));
+ }
+
+ @Test void reportesPorPublicacionConservanPendientesYRequierenAdmin() throws Exception {
+  when(catalogo.obtener(1L)).thenReturn(skin(1, 100, false));
+  long idPublicacion = reporte();
+  enviar("/api/reportes", "buyer", reporte("USUARIO", "1"), 201);
+  assertEquals(Estado.ABIERTO, reportes.findById(idPublicacion).orElseThrow().getEstado());
+
+  mvc.perform(get("/api/admin/reportes/publicaciones").header("Authorization", "Bearer admin"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$[0].total").value(1))
+      .andExpect(jsonPath("$[0].pendientes").value(1));
+  mvc.perform(get("/api/admin/reportes/publicaciones/1").header("Authorization", "Bearer admin"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.reportes.length()").value(1))
+      .andExpect(jsonPath("$.reportes[0].estado").value("ABIERTO"));
+  for (String ruta : List.of("/api/admin/reportes/publicaciones", "/api/admin/reportes/publicaciones/1")) {
+   mvc.perform(get(ruta).header("Authorization", "Bearer buyer"))
+       .andExpect(status().isForbidden());
+  }
+ }
  @Test void tresUsuariosMarcanUrgenteSinDespublicar()throws Exception{for(String u:List.of("buyer","buyer2","buyer3"))enviar("/api/reportes",u,reporte("PUBLICACION","1"),201);assertTrue(reportes.findAll().stream().allMatch(r->r.getPrioridad()==Prioridad.URGENTE));verify(catalogo,never()).despublicar(anyLong(),any());}
  @Test void sinAccionRechazoYAdvertenciaCierranSinSancionAutomatica()throws Exception{long id=reporte();enviar("/api/admin/reportes/"+id+"/resolver","admin",resolver(id,"SIN_ACCION","RECHAZADO"),200);assertNull(reportes.findById(id).orElseThrow().getClaveAbierta());enviar("/api/reportes","buyer",reporte("PUBLICACION","1"),201);long segundo=reportes.findAll().stream().mapToLong(Reporte::getId).max().orElseThrow();enviar("/api/admin/reportes/"+segundo+"/resolver","admin",resolver(segundo,"ADVERTENCIA","RESUELTO"),200);assertEquals(1,avisos.findTop50ByDestinatarioOrderByIdDesc("seller").size());assertFalse(avisos.findTop50ByDestinatarioOrderByIdDesc("seller").get(0).getTexto().contains("buyer"));verify(usuarios,never()).suspender(anyString(),any());}
  @Test void despublicarYSuspenderReutilizanAdaptadores()throws Exception{long id=reporte();enviar("/api/admin/reportes/"+id+"/resolver","admin",resolver(id,"PUBLICACION_DESPUBLICADA","RESUELTO"),200);acciones.ejecutar(id);verify(catalogo,times(1)).despublicar(eq(1L),argThat(o->o.referencia().startsWith("REP-"+id+"-")&&o.actor().equals("admin")));long otro=enviar("/api/reportes","buyer",reporte("USUARIO","seller"),201).get("id").asLong();enviar("/api/admin/reportes/"+otro+"/resolver","admin",resolver(otro,"USUARIO_SUSPENDIDO","RESUELTO"),200);verify(usuarios).suspender(eq("seller"),any());}

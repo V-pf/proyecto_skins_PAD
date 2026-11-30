@@ -10,7 +10,6 @@ import Registro from "./pages/Registro";
 import Carrito from "./pages/Carrito";
 import PanelCliente from "./pages/PanelCliente";
 import Operaciones from "./pages/Operaciones";
-import Pagos from "./pages/Pagos";
 import Vender from "./pages/Vender";
 import MisPublicaciones from "./pages/MisPublicaciones";
 import AdminPanel from "./pages/AdminPanel";
@@ -66,7 +65,7 @@ export default function App() {
         <Route path="/cliente/panel" element={<RutaProtegida><PanelCliente /></RutaProtegida>} />
         <Route path="/cliente/compras" element={<RutaProtegida><Operaciones vista="compras"/></RutaProtegida>}/>
         <Route path="/cliente/ventas" element={<RutaProtegida><Operaciones vista="ventas"/></RutaProtegida>}/>
-        <Route path="/cliente/pagos" element={<RutaProtegida><Pagos /></RutaProtegida>} />
+        <Route path="/cliente/pagos" element={<Navigate to="/cliente/compras" replace />} />
         <Route path="/cliente/inventario" element={<RutaProtegida><Vender /></RutaProtegida>} />
         <Route path="/cliente/vender" element={<Navigate to="/cliente/inventario" replace />} />
         <Route path="/cliente/publicaciones" element={<RutaProtegida><MisPublicaciones /></RutaProtegida>} />
@@ -76,7 +75,8 @@ export default function App() {
         )}
         <Route path="/admin/panel" element={<RutaProtegida soloAdmin><Navigate to="/admin/estadisticas" replace/></RutaProtegida>}/>
         <Route path="/admin/ventas" element={<RutaProtegida soloAdmin><Navigate to="/admin/estadisticas" replace/></RutaProtegida>}/>
-        {(["usuarios", "publicaciones", "categorias"] as const).map(seccion =>
+        <Route path="/admin/categorias" element={<RutaProtegida soloAdmin><Navigate to="/admin/web" replace/></RutaProtegida>}/>
+        {(["usuarios", "publicaciones"] as const).map(seccion =>
           <Route key={seccion} path={`/admin/${seccion}`} element={<RutaProtegida soloAdmin><Navigate to={`/admin/web#${seccion}`} replace/></RutaProtegida>}/>
         )}
 

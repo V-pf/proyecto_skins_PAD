@@ -46,6 +46,7 @@ export interface Usuario {
   usuario: string;
   correo: string;
   fechaNacimiento: string;
+  linkSteam?: string | null;
   rol: Rol;
   motivo?: string;
   suspendido: boolean;

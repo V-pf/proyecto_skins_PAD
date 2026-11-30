@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { useTienda } from "../context/TiendaContext";
 import AdminEstadisticas from "./AdminEstadisticas";
-import AdminCategorias from "./AdminCategorias";
 import AdminPublicaciones from "./AdminPublicaciones";
 import AdminUsuarios from "./AdminUsuarios";
 import Pagos from "./Pagos";
@@ -39,11 +38,10 @@ export default function AdminPanel({ seccion = "estadisticas" }: { seccion?: "es
     </nav>
     <h1 className="mb-4">{titulo}</h1>
     {seccion === "estadisticas" && <AdminEstadisticas/>}
-    {seccion === "pagos" && <section className="admin-modulo" aria-label="Gestor de Pagos"><Pagos gestion mostrarTitulo={false}/></section>}
+    {seccion === "pagos" && <section className="admin-modulo" aria-label="Gestor de Pagos"><Pagos /></section>}
     {seccion === "web" && <section className="admin-modulo" aria-label="Gestión web">
       <section id="usuarios" className="admin-submodulo" aria-label="Gestión de usuarios"><AdminUsuarios integrado/></section>
       <section id="publicaciones" className="admin-submodulo" aria-label="Gestión de publicaciones"><AdminPublicaciones integrado/></section>
-      <section id="categorias" className="admin-submodulo" aria-label="Gestión de categorías"><AdminCategorias integrado/></section>
     </section>}
   </div>;
 }

@@ -8,8 +8,7 @@ export default function Footer() {
           <div className="col-md-5">
             <p className="h5 mb-2">Skins PAD</p>
             <p className="small text-body-secondary mb-0">
-              Marketplace de skins de CS:GO con precios en pesos chilenos. Proyecto académico, sin afiliación con Valve
-              Corporation. Counter-Strike y sus skins son marcas de Valve.
+              Marketplace de skins de CS:GO con precios en pesos chilenos.
             </p>
           </div>
           <nav className="col-6 col-md-3" aria-label="Enlaces de la tienda">
@@ -25,15 +24,17 @@ export default function Footer() {
           </nav>
           <nav className="col-6 col-md-4" aria-label="Enlaces de ayuda">
             <p className="h6">Ayuda</p>
-            <ul className="list-unstyled small mb-0">
-              <li>
-                <a href="mailto:soporte@skinspad.example">soporte@skinspad.example</a>
-              </li>
-            </ul>
+            <p className="small text-body-secondary mb-0">
+              Abre un ticket o reporte para solicitar ayuda de nuestro personal
+              para cualquier situación problemática,{" "}
+              <Link to="/cliente/soporte" className="text-decoration-underline">
+                click aquí
+              </Link>.
+            </p>
           </nav>
         </div>
         <p className="small text-body-secondary border-top pt-3 mt-4 mb-0">
-          © 2026 Skins PAD. Proyecto académico.
+          © 2026 Skins PAD.
         </p>
       </div>
     </footer>

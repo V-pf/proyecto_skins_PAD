@@ -42,12 +42,12 @@ class PublicacionInventarioTest {
   @MockitoBean InventarioClient inventario;
 
   private InventarioAuth.Cuenta cuenta(String id) {
-    return new InventarioAuth.Cuenta(id, "cliente-" + id, "cliente", false, true);
+    return new InventarioAuth.Cuenta(id, "cliente-" + id, "cliente", false, false);
   }
 
   private void permitir(String usuario, Long id) {
     when(inventario.verificarDisponible(usuario, id)).thenReturn(new InventarioClient.Item(
-        id, "AK-47 | Redline (Field-Tested)", "rifle", "clasificado", "ft", false, null, null));
+        id, "AK-47 | Redline (Field-Tested)", "rifle", "clasificado", "ft", false, null, null, null, null));
   }
 
   @Test
@@ -108,7 +108,7 @@ class PublicacionInventarioTest {
     anterior = productos.saveAndFlush(anterior);
     Long anteriorId = anterior.getId();
     when(inventario.verificarDisponible(vendedor.id(), itemId)).thenReturn(new InventarioClient.Item(
-        itemId, anterior.getNombre(), "rifle", "clasificado", "ft", false, null, anteriorId));
+        itemId, anterior.getNombre(), "rifle", "clasificado", "ft", false, null, anteriorId, null, null));
 
     var nueva = catalogo.publicarDesdeInventario(vendedor, itemId, BigDecimal.valueOf(2000));
     assertNotEquals(anteriorId, nueva.getId());
@@ -139,6 +139,30 @@ class PublicacionInventarioTest {
     assertEquals(EstadoProducto.ELIMINADO, guardada.getEstado());
     assertEquals(0, anterior.getPrecio().compareTo(guardada.getPrecio()));
     assertEquals(pago, catalogo.buscarPorId(nueva.getId()).getReservaPago());
+  }
+
+  @Test
+  void laEntregaLiberaElItemParaUnaNuevaPublicacionDelComprador() {
+    var vendedor = cuenta("vendedor-custodia");
+    var comprador = cuenta("comprador-custodia");
+    Long itemId = 29L;
+    permitir(vendedor.id(), itemId);
+    var publicacion = catalogo.publicarDesdeInventario(vendedor, itemId, BigDecimal.TEN);
+    var ids = List.of(publicacion.getId());
+    String referencia = "pago-custodia";
+    catalogo.reservar(new ReservaRequest(referencia, ids, "RESERVAR"));
+    catalogo.reservar(new ReservaRequest(referencia, ids, "RECIBIR_CUSTODIA"));
+    var entrega = new ReservaRequest(referencia, ids, "ENTREGAR_CUSTODIA", comprador.id());
+    catalogo.reservar(entrega);
+    catalogo.reservar(entrega);
+
+    verify(inventario, times(1)).moverCustodia(any(), eq("ENTREGAR"), eq(referencia), eq(comprador.id()));
+    assertEquals(EstadoProducto.VENDIDO, catalogo.buscarPorId(publicacion.getId()).getEstado());
+    assertFalse(productos.existsByInventarioOcupadoId(itemId));
+    permitir(comprador.id(), itemId);
+    var nueva = catalogo.publicarDesdeInventario(comprador, itemId, BigDecimal.TEN);
+    assertNotEquals(publicacion.getId(), nueva.getId());
+    assertEquals(itemId, nueva.getInventarioId());
   }
 
   @Test
