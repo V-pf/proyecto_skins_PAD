@@ -7,10 +7,11 @@ interface Props {
   onCerrar: () => void;
   children: ReactNode;
   pie?: ReactNode;
+  desplazable?: boolean;
 }
 
 /** Modal controlado con estado de React (no necesita el JS de Bootstrap). */
-export default function Modal({ abierto, titulo, onCerrar, children, pie }: Props) {
+export default function Modal({ abierto, titulo, onCerrar, children, pie, desplazable = false }: Props) {
   useEffect(() => {
     if (!abierto) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -29,7 +30,7 @@ export default function Modal({ abierto, titulo, onCerrar, children, pie }: Prop
   return (
     <>
       <div className="modal fade show d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} onClick={onCerrar}>
-        <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+        <div className={`modal-dialog modal-dialog-centered${desplazable ? " modal-dialog-scrollable" : ""}`} onClick={(e) => e.stopPropagation()}>
           <div className="modal-content">
             <div className="modal-header">
               <h2 className="modal-title h5">{titulo}</h2>

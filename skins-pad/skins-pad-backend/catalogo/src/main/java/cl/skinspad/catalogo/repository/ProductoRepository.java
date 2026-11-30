@@ -50,4 +50,6 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     List<Producto> findByVendedorIdAndInventarioIdIsNotNullOrderById(String vendedorId);
     boolean existsByCategoria_Id(Long categoriaId);
     List<Producto> findByVendedorId(String vendedorId);
+    List<Producto> findByDescripcionStartingWith(String prefijo);
+    boolean existsByInventarioId(Long inventarioId);
 }

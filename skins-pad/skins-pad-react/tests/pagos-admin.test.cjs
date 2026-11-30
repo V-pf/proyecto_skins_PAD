@@ -51,8 +51,8 @@ test('el alcance administrativo no depende de rutas antiguas ni de anclas', asyn
   }
 });
 
-test('los clientes consultan solamente sus propios pagos', async () => {
-  const { usePagos, solicitudes } = escenario('/cliente/pagos');
+test('el resumen del cliente consulta sus propios pagos', async () => {
+  const { usePagos, solicitudes } = escenario('/cliente/panel');
   await usePagos({ id: 'cliente-1', rol: 'cliente' }).consulta();
   assert.equal(solicitudes[0].url, '/pagos/usuario/cliente-1');
 });

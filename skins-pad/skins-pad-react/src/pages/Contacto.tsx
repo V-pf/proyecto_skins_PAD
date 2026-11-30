@@ -10,7 +10,7 @@ export default function Contacto() {
         única unidad.
       </p>
       <p>
-        Consulta el estado de tus pagos en Mis pagos y el de tus entregas en Mis compras.
+        Consulta el estado de tus pagos y entregas en <Link to="/cliente/compras">Mis compras</Link>.
       </p>
     </div>
   );

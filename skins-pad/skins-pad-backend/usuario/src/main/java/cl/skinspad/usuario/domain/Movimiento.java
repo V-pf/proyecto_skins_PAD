@@ -26,10 +26,14 @@ public class Movimiento {
   private LocalDateTime fecha;
 
   public Movimiento(String cuenta, String referencia, BigDecimal monto, String tipo) {
+    this(cuenta, referencia, monto, tipo, null);
+  }
+
+  public Movimiento(String cuenta, String referencia, BigDecimal monto, String tipo, LocalDateTime fecha) {
     this.cuenta = cuenta;
     this.referencia = referencia;
     this.monto = monto;
     this.tipo = tipo;
-    this.fecha = LocalDateTime.now();
+    this.fecha = fecha == null ? LocalDateTime.now() : fecha;
   }
 }

@@ -2,12 +2,13 @@ import { useOperacion } from "../lib/useOperacion";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Migas from "../components/Migas";
-import Modal from "../components/Modal";
+import ConfirmacionPago from "../components/ConfirmacionPago";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTienda } from "../context/TiendaContext";
 import { DESGASTES, imagenDe } from "../lib/catalogos";
 import { formatoCLP } from "../lib/formato";
+import type { MetodoCheckout } from "../services/pago.service";
 
 export default function Carrito() {
   const { ejecutar, ocupado } = useOperacion();
@@ -17,7 +18,6 @@ export default function Carrito() {
     useCarrito();
   const navigate = useNavigate();
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [error, setError] = useState("");
 
   // Si falta la sesión, se recuerda el carrito para volver después de entrar.
   function irAPagar() {
@@ -25,22 +25,14 @@ export default function Carrito() {
       navigate("/login", { state: { desde: "/cliente/carrito" } });
       return;
     }
-    setError("");
     setModalAbierto(true);
   }
 
-  function confirmarPago() {
+  function confirmarPago(metodo: MetodoCheckout) {
     void ejecutar(async () => {
       if (!usuario || lineas.length === 0) return;
-      // El total del carrito sirve para avisar de saldo insuficiente antes de enviar la compra.
-      if (usuario.saldo < totales.total) {
-        setError(
-          `Tu saldo (${formatoCLP(usuario.saldo)}) no alcanza para pagar ${formatoCLP(totales.total)}.`,
-        );
-        return;
-      }
       // Primero se registra el pago. Si luego falla el vaciado, se avisa que el pago ya quedó registrado.
-      const pago = await pagar(lineas.map((l) => l.producto.id));
+      const pago = await pagar(lineas.map((l) => l.producto.id), metodo);
       try {
         await vaciar();
       } catch {
@@ -52,7 +44,9 @@ export default function Carrito() {
       navigate("/cliente/compras", {
         state: { mensaje: pago.estado === "PENDIENTE"
           ? `El pago #${pago.id} sigue procesándose.`
-          : `Compra #${pago.id} registrada. Ya está disponible para el vendedor.` },
+          : pago.simulado
+            ? `Pago con tarjeta simulado #${pago.id}. Puedes seguir la custodia en Mis compras.`
+            : `Compra #${pago.id} pagada. El personal recibirá la skin en custodia.` },
       });
     });
   }
@@ -179,40 +173,15 @@ export default function Carrito() {
           </div>
         </>
       )}
-      <Modal
-        abierto={modalAbierto}
-        titulo="Confirmar pago con saldo"
-        onCerrar={() => setModalAbierto(false)}
-        pie={
-          <>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setModalAbierto(false)}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-success"
-              onClick={confirmarPago}
-              disabled={ocupado || lineas.length === 0}
-            >
-              Pagar y finalizar
-            </button>
-          </>
-        }
-      >
-        {error && (
-          <div className="alert alert-danger" role="alert">
-            {error}
-          </div>
-        )}
-        {usuario && <p>Saldo disponible en tu billetera <strong>{formatoCLP(usuario.saldo)}</strong></p>}
-        <p className="small text-body-secondary mt-3 mb-0">
-          Total a pagar: <strong>{formatoCLP(totales.total)}</strong>
-        </p>
-      </Modal>
+      {modalAbierto && usuario && lineas.length > 0 && (
+        <ConfirmacionPago
+          saldo={usuario.saldo}
+          total={totales.total}
+          ocupado={ocupado}
+          onCerrar={() => setModalAbierto(false)}
+          onConfirmar={confirmarPago}
+        />
+      )}
     </div>
   );
 }

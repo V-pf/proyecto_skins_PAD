@@ -27,6 +27,9 @@ public class PagoService {
 
     @Transactional
     public Pago iniciarPago(IniciarPagoRequest request) {
+        if (request.metodo() == MetodoPago.TRANSFERENCIA) {
+            throw new IllegalArgumentException("El medio de pago seleccionado no está disponible.");
+        }
         if (pagos.findByPedidoId(request.pedidoId()).isPresent()) {
             throw new IllegalArgumentException(
                 "Ya existe un pago para el pedido " + request.pedidoId()
@@ -60,8 +63,6 @@ public class PagoService {
 
         return pagos.save(pago);
     }
-
-    public ComprobanteTransferencia comprobante(Long id){return comprobantes.findByPagoId(id).orElseThrow(()->new EntityNotFoundException("Comprobante no encontrado"));}
 
     @Transactional
     // Cada transferencia pendiente admite un comprobante, que queda por verificar.

@@ -73,6 +73,26 @@ a:hover { color: var(--acento-oscuro); }
 .nav-link { color: var(--texto-tenue); }
 .nav-link.active, .nav-link:hover { color: var(--texto); }
 
+.catalogo-barra,
+.catalogo-panel-filtros {
+  position: sticky;
+  top: calc(var(--alto-cabecera, 4rem) + .5rem);
+}
+.catalogo-barra {
+  z-index: 10;
+  padding: .65rem .75rem;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+}
+.catalogo-busqueda { flex: 1 1 16rem; }
+.catalogo-busqueda input { min-width: 0; max-width: 20rem; }
+.catalogo-panel-filtros {
+  max-height: calc(100dvh - var(--alto-cabecera, 4rem) - 1.25rem);
+  overflow-y: auto;
+}
+.ancla-resultados { scroll-margin-top: calc(var(--alto-cabecera, 4rem) + .75rem); }
+
 @media (max-width: 991.98px) {
   .sitio-header .navbar-collapse.show {
     max-height: calc(100dvh - 4rem);

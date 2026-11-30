@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Producto } from "../types";
 import { useTienda } from "../context/TiendaContext";
 import { useOperacion } from "../lib/useOperacion";
+import { descripcionPublicacionVisible } from "../lib/catalogos";
 export default function EditarSkin({ producto: p }: { producto: Producto }) {
   const [abierto, setAbierto] = useState(false),
     { categorias, actualizarProducto } = useTienda(),
@@ -43,7 +44,7 @@ export default function EditarSkin({ producto: p }: { producto: Producto }) {
             maxLength={1500}
             className="form-control"
             name="descripcion"
-            defaultValue={p.descripcion}
+            defaultValue={descripcionPublicacionVisible(p.descripcion)}
           />
         </label>
         <label>

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;import org.springframework.stereotype.Comp
 public class CustodiaJob {
  private final OperacionRepository operaciones;private final cl.skinspad.pago.repository.PagoRepository pagos;private final CustodiaService service;
  private final cl.skinspad.pago.config.CustodiaSeed inicializador;
+ private final VerificacionActividad verificacion;
  private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(CustodiaJob.class);
  @Scheduled(fixedDelayString="${escrow.job-ms:30000}",initialDelayString="${escrow.job-initial-ms:30000}")
  public void ejecutar(){
@@ -14,5 +15,6 @@ public class CustodiaJob {
      if(o.getAccionPendiente()!=null)service.procesar(id);
      else service.accion(id,o.getEstado()==EstadoOperacion.ENTREGADA?MaquinaOperacion.Accion.AUTO_LIBERAR:MaquinaOperacion.Accion.EXPIRAR,"SISTEMA","sistema","Plazo vencido",true);
    }catch(RuntimeException e){log.warn("Operación {} pendiente de recuperación",id);}}
+   verificacion.sincronizar();
  }
 }

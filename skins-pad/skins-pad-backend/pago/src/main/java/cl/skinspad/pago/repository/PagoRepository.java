@@ -17,5 +17,6 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
         """)
     List<Long> buscarHistoricosPorImportar(@org.springframework.data.repository.query.Param("causa") String causa);
     Optional<Pago> findByPedidoId(String pedidoId);
+    List<Pago> findByPedidoIdStartingWithOrderByPedidoIdAsc(String prefijo);
     List<Pago> findAllByUsuarioIdOrderByFechaDesc(String usuarioId);
 }

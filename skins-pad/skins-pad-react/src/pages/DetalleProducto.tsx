@@ -1,8 +1,8 @@
+import ConfirmacionPago from "../components/ConfirmacionPago";
 import ReputacionVendedor from "../components/ReputacionVendedor";
 import BotonReporte from "../components/soporte/FormularioReporte";
 import { useOperacion } from "../lib/useOperacion";
 import { useState } from "react";
-import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ListaProductos from "../components/ListaProductos";
 import Migas from "../components/Migas";
@@ -10,7 +10,8 @@ import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTienda } from "../context/TiendaContext";
 import { useToast } from "../context/ToastContext";
-import { ESTADO_PUBLICACION, DESGASTES, etiquetaTipo, imagenDe, infoGrado } from "../lib/catalogos";
+import type { MetodoCheckout } from "../services/pago.service";
+import { ESTADO_PUBLICACION, DESGASTES, descripcionPublicacionVisible, etiquetaTipo, imagenDe, infoGrado } from "../lib/catalogos";
 import {
   calcularTotales,
   formatoCLP,
@@ -26,7 +27,7 @@ export default function DetalleProducto() {
   const { agregar } = useCarrito();
   const { mostrar } = useToast();
 
-  const [errorCompra, setErrorCompra] = useState("");
+  const [modalAbierto, setModalAbierto] = useState(false);
 
   const producto = productos.find(
     (p) => p.id === Number(id),
@@ -51,6 +52,8 @@ export default function DetalleProducto() {
   const grado = infoGrado(producto.grado);
   const desgaste = DESGASTES[producto.desgaste];
   const vendedor = usuarios.find((u) => u.usuario === producto.vendedor);
+  const total = calcularTotales(producto.precio).total;
+  const descripcion = descripcionPublicacionVisible(producto.descripcion);
   const posicionFloat =
     producto.float === null
       ? null
@@ -73,28 +76,26 @@ export default function DetalleProducto() {
     });
   }
 
-  // Registra la compra directamente desde la publicación.
-  function comprar(e: FormEvent) {
-    e.preventDefault();
+  function irAPagar() {
+    if (!producto) return;
+    if (!usuario) {
+      navigate("/login", { state: { desde: `/producto/${producto.id}` } });
+      return;
+    }
+    setModalAbierto(true);
+  }
+
+  function confirmarPago(metodo: MetodoCheckout) {
     void ejecutar(async () => {
-      if (!producto) return;
-      setErrorCompra("");
-      if (!usuario) {
-        navigate("/login", { state: { desde: `/producto/${producto.id}` } });
-        return;
-      }
-      const totales = calcularTotales(producto.precio);
-      if (usuario.saldo < totales.total) {
-        setErrorCompra(
-          `Tu saldo (${formatoCLP(usuario.saldo)}) no alcanza para pagar ${formatoCLP(totales.total)}.`,
-        );
-        return;
-      }
-      const pago = await pagar([producto.id]);
+      if (!producto || !usuario) return;
+      const pago = await pagar([producto.id], metodo);
+      setModalAbierto(false);
       navigate("/cliente/compras", {
         state: { mensaje: pago.estado === "PENDIENTE"
           ? `El pago #${pago.id} sigue procesándose.`
-          : `Compra #${pago.id} registrada. Ya está disponible para el vendedor.` },
+          : pago.simulado
+            ? `Pago con tarjeta simulado #${pago.id}. Puedes seguir la custodia en Mis compras.`
+            : `Compra #${pago.id} registrada. Ya está disponible para el vendedor.` },
       });
     });
   }
@@ -122,11 +123,11 @@ export default function DetalleProducto() {
               height={300}
               className="img-fluid"
             />
-            <figcaption className="mt-2 text-body-secondary small">
-              {producto.inventarioId && producto.imagenes?.length
-                ? "Imagen del inventario."
-                : "Imagen ilustrativa. El aspecto final depende del acabado real del ítem."}
-            </figcaption>
+            {producto.inventarioId && producto.imagenes?.length ? (
+              <figcaption className="mt-2 text-body-secondary small">
+                Imagen del inventario.
+              </figcaption>
+            ) : null}
           </figure>
           {producto.imagenes?.slice(1).map(i=><img key={i.id} src={i.urlImagen} alt={producto.nombre} className="img-fluid mb-2" />)}
           <section className="mt-4" aria-labelledby="tit-vendedor">
@@ -135,7 +136,7 @@ export default function DetalleProducto() {
             </h2>
             {producto.vendedorId && <ReputacionVendedor id={producto.vendedorId} />}
             <aside className="stat-tile">
-              <address className="mb-2" style={{ fontStyle: "normal" }}>
+              <address className="mb-0" style={{ fontStyle: "normal" }}>
                 <p className="mb-1">
                   <Link to={`/perfil/${producto.vendedorId}`}>{producto.vendedor}</Link>{" "}
                   {vendedor?.verificado && (
@@ -153,15 +154,12 @@ export default function DetalleProducto() {
                   publicaciones activas
                 </p>
               </address>
-              <Link className="btn btn-sm btn-outline-light" to="/contacto">
-                Hacer una pregunta
-              </Link>
             </aside>
           </section>
         </div>
 
         <div className="col-lg-6">
-          <p className="badge-grado mb-2">{grado.insignia}</p>
+          <p className="badge-grado mb-2 me-2">{grado.insignia}</p>
           <BotonReporte tipo="PUBLICACION" objetivoId={String(producto.id)} propietario={producto.vendedorId}/><h1 className="mb-1">
             {producto.nombre}{" "}
             {producto.stattrak && (
@@ -211,7 +209,7 @@ export default function DetalleProducto() {
             </div>
           )}
 
-          {producto.descripcion && <p>{producto.descripcion}</p>}
+          {descripcion && <p>{descripcion}</p>}
           <div className="d-flex align-items-center gap-3 mb-4">
             <button
               type="button"
@@ -222,37 +220,19 @@ export default function DetalleProducto() {
             </button>
           </div>
 
-          <details className="mb-4">
-            <summary>Detalles de la entrega</summary>
-            <p className="small text-body-secondary mt-2 mb-0">
-              Durante la demostración, el vendedor marca la entrega y el comprador confirma la recepción en Skins PAD.
-              Puedes seguir la operación en Mis compras.
-            </p>
-          </details>
-
           <section aria-labelledby="tit-oferta">
             <h2 id="tit-oferta" className="h5">
               Comprar ahora
             </h2>
-            <form className="mt-4" onSubmit={comprar}>
-              {errorCompra && (
-                <div className="alert alert-danger" role="alert">
-                  {errorCompra}
-                </div>
-              )}
-              <p>El pago se descontará del saldo de tu billetera Skins PAD.</p>
+            <div className="mt-4">
               <p className="small text-body-secondary">
                 {formatoCLP(producto.precio)} + 5% de comisión ={" "}
-                <strong>
-                  {formatoCLP(
-                    calcularTotales(producto.precio).total,
-                  )}
-                </strong>
+                <strong>{formatoCLP(total)}</strong>
               </p>
-              <button type="submit" className="btn btn-primary" disabled={ocupado}>
-                Confirmar compra
+              <button type="button" className="btn btn-primary" onClick={irAPagar} disabled={ocupado}>
+                Ir a pagar
               </button>
-            </form>
+            </div>
           </section>
         </div>
       </div>
@@ -266,6 +246,15 @@ export default function DetalleProducto() {
           columnas="row-cols-1 row-cols-sm-3"
         />
       </section>
+      {modalAbierto && usuario && (
+        <ConfirmacionPago
+          saldo={usuario.saldo}
+          total={total}
+          ocupado={ocupado}
+          onCerrar={() => setModalAbierto(false)}
+          onConfirmar={confirmarPago}
+        />
+      )}
     </div>
   );
 }

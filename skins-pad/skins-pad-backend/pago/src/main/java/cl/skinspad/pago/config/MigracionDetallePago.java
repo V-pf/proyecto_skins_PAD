@@ -1,11 +1,13 @@
 package cl.skinspad.pago.config;
 
 import cl.skinspad.pago.escrow.Operacion;
+import cl.skinspad.pago.escrow.EstadoOperacion;
 import cl.skinspad.pago.repository.PagoRepository;
 import java.math.BigDecimal;
 import java.sql.ResultSetMetaData;
 import java.sql.Types;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,6 +38,7 @@ public class MigracionDetallePago implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        ampliarEstadosDeCustodia();
         prepararColumnaPrecio();
         retirarEnlaceDeIntercambio();
         Set<String> tablas = jdbc.execute((ConnectionCallback<Set<String>>) conexion -> {
@@ -52,6 +55,36 @@ public class MigracionDetallePago implements ApplicationRunner {
         // MariaDB confirma el DDL por separado. Las tablas antiguas se retiran después del commit.
         transacciones.executeWithoutResult(estado -> migrar(tieneProductos, tienePrecios));
         jdbc.execute("DROP TABLE IF EXISTS pago_producto_ids, pago_precios");
+    }
+
+    private void ampliarEstadosDeCustodia() {
+        String motor = jdbc.execute((ConnectionCallback<String>) conexion -> conexion.getMetaData().getDatabaseProductName());
+        String nuevo = EstadoOperacion.RECIBIDA_EN_CUSTODIA.name();
+        boolean h2 = "H2".equals(motor);
+        boolean pendiente;
+        if (h2) {
+            pendiente = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.columns c
+                WHERE c.table_schema = SCHEMA() AND LOWER(c.table_name) = 'operaciones'
+                  AND LOWER(c.column_name) = 'estado' AND c.data_type = 'ENUM'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM information_schema.enum_values e
+                    WHERE e.object_schema = c.table_schema AND e.object_name = c.table_name
+                      AND e.enum_identifier = c.dtd_identifier AND e.value_name = ?
+                  )
+                """, Integer.class, nuevo) > 0;
+        } else {
+            pendiente = jdbc.queryForList("""
+                SELECT column_type FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'operaciones'
+                  AND column_name = 'estado' AND data_type = 'enum'
+                """, String.class).stream().anyMatch(tipo -> !tipo.contains("'" + nuevo + "'"));
+        }
+        if (!pendiente) return;
+        String estados = Arrays.stream(EstadoOperacion.values())
+                .map(estado -> "'" + estado.name() + "'").collect(Collectors.joining(", "));
+        jdbc.execute("ALTER TABLE operaciones " + (h2 ? "ALTER COLUMN" : "MODIFY COLUMN")
+                + " estado ENUM(" + estados + ") NOT NULL");
     }
 
     private void retirarEnlaceDeIntercambio() {

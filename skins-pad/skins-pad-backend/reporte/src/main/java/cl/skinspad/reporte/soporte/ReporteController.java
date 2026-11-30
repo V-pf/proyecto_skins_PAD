@@ -9,6 +9,21 @@ import java.util.*;import lombok.RequiredArgsConstructor;import org.springframew
  @PostMapping("/admin/reportes/{id}/resolver") public ReporteVista resolver(@PathVariable Long id,@RequestHeader(value="Authorization",required=false)String auth,@RequestBody JsonNode b){var a=identidad.validar(auth,true);service.solicitar(id,json.leer(b,Resolver.class),a);acciones.ejecutar(id);return service.obtener(id,a);}
  @PostMapping("/admin/reportes/{id}/reintentar") public ReporteVista reintentar(@PathVariable Long id,@RequestHeader(value="Authorization",required=false)String auth){var a=identidad.validar(auth,true);acciones.ejecutar(id);return service.obtener(id,a);}
  @GetMapping("/admin/reportes/{id}/eventos") public List<EventoVista> eventos(@PathVariable Long id,@RequestHeader(value="Authorization",required=false)String auth){service.acceso(id,identidad.validar(auth,true));return registro.historial("REPORTE",id);}
+ @GetMapping("/admin/reportes/publicaciones")
+ public List<ResumenPublicacionReportada> publicacionesReportadas(
+     @RequestHeader(value = "Authorization", required = false) String auth) {
+  identidad.validar(auth, true);
+  return service.publicacionesReportadas();
+ }
+
+ @GetMapping("/admin/reportes/publicaciones/{id}")
+ public PaginaReportesPublicacion reportesPublicacion(
+     @PathVariable Long id, @RequestParam(defaultValue = "0") int pagina,
+     @RequestHeader(value = "Authorization", required = false) String auth) {
+  identidad.validar(auth, true);
+  return service.reportesPublicacion(id, pagina);
+ }
+
  @GetMapping("/admin/reportes/{id}") public ContextoReporte contexto(@PathVariable Long id,@RequestHeader(value="Authorization",required=false)String auth){var a=identidad.validar(auth,true);var r=service.acceso(id,a);Object objetivo;AlertaVista precio=null;var permitidas=new ArrayList<Accion>(List.of(Accion.SIN_ACCION,Accion.ADVERTENCIA,Accion.USUARIO_SUSPENDIDO));
   try{if(r.getTipoObjetivo()==Objetivo.PUBLICACION){var p=catalogo.obtener(Long.valueOf(r.getObjetivoId()));objetivo=p;if(!p.reservada()&&Set.of("ACTIVO","PENDIENTE_APROBACION").contains(p.estado()))permitidas.add(Accion.PUBLICACION_DESPUBLICADA);try{precio=precios.contexto(p.id());}catch(RuntimeException e){precio=new AlertaVista(p.id(),0,p.nombre(),"NO_DISPONIBLE",p.precio(),null,0,"No se pudo consultar comparables; reintenta");}}
    else if(r.getTipoObjetivo()==Objetivo.USUARIO){objetivo=usuarios.obtener(r.getObjetivoId());}

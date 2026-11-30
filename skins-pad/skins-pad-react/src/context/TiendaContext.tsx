@@ -4,7 +4,7 @@ import { useAuth } from "./AuthContext";
 import type { Usuario, Producto } from "../types";
 import { productoService } from "../services/producto.service";
 import { usuarioService } from "../services/usuario.service";
-import { pagoService } from "../services/pago.service";
+import { pagoService, type MetodoCheckout } from "../services/pago.service";
 import { useProductos } from "../hooks/useProductos";
 import { useUsuarios } from "../hooks/useUsuarios";
 import { useCategorias } from "../hooks/useCategorias";
@@ -18,7 +18,7 @@ interface Tienda {
   recargar: () => Promise<void>;
   actualizarProducto: (id: number, parche: Partial<Producto>) => Promise<void>;
   actualizarUsuario: (id: string, parche: Partial<Usuario>) => Promise<void>;
-  pagar: (ids: number[]) => Promise<Pago>;
+  pagar: (ids: number[], metodo: MetodoCheckout) => Promise<Pago>;
 }
 const Ctx = createContext<Tienda | null>(null);
 export function TiendaProvider({ children }: { children: ReactNode }) {
@@ -107,20 +107,20 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
       await listaUsuarios.recargar();
       if (usuario?.id === id) await refrescar();
     },
-    async pagar(ids) {
+    async pagar(ids, metodo) {
       // Si se reintenta la misma compra, se conserva la referencia para consultar el pago ya iniciado.
-      const firma=JSON.stringify([usuario?.id,ids]);
+      const firma = JSON.stringify([usuario?.id, metodo, [...ids].sort((a, b) => a - b)]);
       if(solicitud.current.firma!==firma)solicitud.current={id:crypto.randomUUID(),firma};
       const pago = await pagoService.pagar({
         productoIds: ids,
-        metodo: "SALDO",
+        metodo,
         solicitudId: solicitud.current.id,
       });
       await refrescar();
       await recargar();
       if (pago.estado !== "PENDIENTE") solicitud.current = {id:crypto.randomUUID(),firma:""};
       if (pago.estado !== "APROBADO" && pago.estado !== "PENDIENTE") {
-        throw new Error("No se pudo completar el pago. Revisa la disponibilidad y tu saldo.");
+        throw new Error("No se pudo completar el pago. Revisa su estado en Mis compras.");
       }
       return pago;
     },

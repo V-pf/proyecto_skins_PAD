@@ -18,12 +18,29 @@ class AccesoFilterTest {
         for (String rol : java.util.List.of("admin", "cliente")) {
             assertFalse(permite("/api/operaciones/pagos/1/verificar", "POST", rol));
             assertFalse(permite("/api/pagos/1/comprobante/verificar", "POST", rol));
+            assertFalse(permite("/api/pagos/1/comprobante", "GET", rol));
         }
     }
     @Test void estadisticasSoloPermiteGetAdministrativo() {
         assertTrue(permite("/api/admin/stats", "GET", "admin"));
         assertFalse(permite("/api/admin/stats", "GET", "cliente"));
         assertFalse(permite("/api/admin/stats", "POST", "admin"));
+    }
+    @Test void recargasSoloPorPostDeCliente() {
+        assertTrue(permite("/api/pagos/recargas", "POST", "cliente"));
+        assertFalse(permite("/api/pagos/recargas", "GET", "cliente"));
+        assertFalse(permite("/api/pagos/recargas", "POST", "admin"));
+    }
+    @Test void recepcionEnCustodiaSoloParaAdministracion() {
+        assertTrue(permite("/api/operaciones/1/recibir-custodia", "POST", "admin"));
+        assertFalse(permite("/api/operaciones/1/recibir-custodia", "POST", "cliente"));
+    }
+    @Test void historialPorUsuarioEsDeConsultaAdministrativa() {
+        String ruta = "/api/operaciones/usuario/u1";
+        assertTrue(permite(ruta, "GET", "admin"));
+        assertFalse(permite(ruta, "GET", "cliente"));
+        assertFalse(permite(ruta, "POST", "admin"));
+        assertTrue(permite("/api/operaciones", "GET", "cliente"));
     }
     @Test void administradorNoPuedeComprarVenderNiRetirarSaldo() {
         assertFalse(permite("/api/pagos/checkout", "POST", "admin"));

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import ListaProductos from "../components/ListaProductos";
+import Modal from "../components/Modal";
+import Paginacion from "../components/Paginacion";
 import Migas from "../components/Migas";
 import { useTienda } from "../context/TiendaContext";
 import { GRADOS, TIPOS } from "../lib/catalogos";
@@ -8,6 +10,7 @@ import FiltroRango, { type Rango } from "../components/FiltroRango";
 import type { Grado, Tipo } from "../types";
 
 const RANGO_VACIO: Rango = { min: null, max: null };
+const SKINS_POR_PAGINA = 20;
 
 type Orden = "relevancia" | "precio-asc" | "precio-desc" | "nombre";
 
@@ -39,6 +42,21 @@ export default function Catalogo() {
   ), [productos]);
   const [texto, setTexto] = useState(params.get("q") ?? "");
   const [orden, setOrden] = useState<Orden>("relevancia");
+  const [pagina, setPagina] = useState(1);
+  const [movil, setMovil] = useState(false);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const inicio = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const pantalla = window.matchMedia("(max-width: 991.98px)");
+    const actualizar = () => {
+      setMovil(pantalla.matches);
+      if (!pantalla.matches) setFiltrosAbiertos(false);
+    };
+    actualizar();
+    pantalla.addEventListener("change", actualizar);
+    return () => pantalla.removeEventListener("change", actualizar);
+  }, []);
 
   // si ya estás en el catálogo y usas el buscador de la cabecera, la URL
   // cambia pero el componente no se vuelve a crear: este efecto lo sincroniza
@@ -75,6 +93,15 @@ export default function Catalogo() {
     });
   }, [productos, tipos, grados, soloStattrak, precio, desgaste, texto, orden,categoria]);
 
+  useEffect(() => {
+    setPagina(1);
+  }, [categoria, tipos, grados, soloStattrak, precio, desgaste, texto, orden]);
+
+  const paginas = Math.max(1, Math.ceil(visibles.length / SKINS_POR_PAGINA));
+  const actual = Math.min(pagina, paginas);
+  const desde = (actual - 1) * SKINS_POR_PAGINA;
+  const enPagina = visibles.slice(desde, desde + SKINS_POR_PAGINA);
+
   // Restablece los filtros y los parámetros de la URL.
   function limpiar() {
     setParams({});
@@ -88,15 +115,10 @@ export default function Catalogo() {
   }
 
   if (cargando.productos) return <p className="container py-4">Cargando catálogo…</p>;
-  return (
-    <div className="container py-4">
-      <Migas items={[{ texto: "Inicio", a: "/" }, { texto: "Catálogo" }]} />
-      <h1 className="mb-4">Catálogo de skins</h1>
-      <div className="row g-4">
-        <div className="col-lg-3">
+  const filtros = (
           <form className="filtros" aria-label="Filtros del catálogo" onSubmit={(e) => e.preventDefault()}>
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h2 className="h6 mb-0">Filtros</h2>
+              {!movil && <h2 className="h6 mb-0">Filtros</h2>}
               <button type="button" className="btn btn-sm btn-link p-0" onClick={limpiar}>
                 Limpiar
               </button>
@@ -150,28 +172,45 @@ export default function Catalogo() {
             <FiltroRango key={'precio-' + reinicioRangos} tipo="precio" limite={Math.max(1, mayorPrecio)} rango={precio} cambiar={setPrecio} />
             <FiltroRango key={'float-' + reinicioRangos} tipo="float" limite={1} rango={desgaste} cambiar={setDesgaste} />
           </form>
-          <aside className="mt-4">
-            <h2 className="h6">¿Buscas algo específico?</h2>
-            <p className="small text-body-secondary">
-              Escribe el nombre del arma y el patrón en el buscador, por ejemplo "AK-47" o "Karambit".
-            </p>
-          </aside>
-        </div>
+  );
+  return (
+    <div className="container py-4">
+      <Migas items={[{ texto: "Inicio", a: "/" }, { texto: "Catálogo" }]} />
+      <h1 className="mb-4">Catálogo de skins</h1>
+      <div className="row g-4 ancla-resultados" ref={inicio}>
+        {!movil && (
+          <div className="col-lg-3 d-none d-lg-block">
+            <aside className="catalogo-panel-filtros">
+              {filtros}
+              <div className="mt-4">
+                <h2 className="h6">¿Buscas algo específico?</h2>
+                <p className="small text-body-secondary">
+                  Escribe el nombre del arma y el patrón en el buscador, por ejemplo "AK-47" o "Karambit".
+                </p>
+              </div>
+            </aside>
+          </div>
+        )}
 
         <div className="col-lg-9">
-          <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-            <label className="visually-hidden" htmlFor="buscar-catalogo">
-              Buscar dentro del catálogo
-            </label>
-            <input
-              type="search"
-              className="form-control"
-              style={{ maxWidth: "320px" }}
-              id="buscar-catalogo"
-              placeholder="Buscar por nombre..."
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-            />
+          <div className="catalogo-barra d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <div className="catalogo-busqueda d-flex gap-2">
+              <label className="visually-hidden" htmlFor="buscar-catalogo">
+                Buscar dentro del catálogo
+              </label>
+              <input
+                type="search"
+                className="form-control"
+                id="buscar-catalogo"
+                placeholder="Buscar por nombre..."
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+              />
+              <button type="button" className="btn btn-outline-light d-lg-none" aria-haspopup="dialog"
+                onClick={() => setFiltrosAbiertos(true)}>
+                Filtros
+              </button>
+            </div>
             <div className="d-flex align-items-center gap-2">
               <span className="small text-body-secondary" aria-live="polite">
                 {visibles.length} resultado{visibles.length === 1 ? "" : "s"}
@@ -196,10 +235,24 @@ export default function Catalogo() {
           {visibles.length === 0 ? (
             <p className="alert alert-secondary">No encontramos skins con esos filtros. Prueba quitando alguno.</p>
           ) : (
-            <ListaProductos productos={visibles} columnas="row-cols-1 row-cols-sm-2 row-cols-xl-3" />
+            <ListaProductos productos={enPagina} columnas="row-cols-1 row-cols-sm-2 row-cols-xl-3" />
           )}
+          <Paginacion pagina={actual} total={paginas} etiqueta="Páginas del catálogo"
+            cambiar={(siguiente) => {
+              setPagina(siguiente);
+              inicio.current?.scrollIntoView();
+            }}
+          />
         </div>
       </div>
+      <Modal abierto={movil && filtrosAbiertos} titulo="Filtros del catálogo" desplazable
+        onCerrar={() => setFiltrosAbiertos(false)}
+        pie={<button type="button" className="btn btn-primary" onClick={() => setFiltrosAbiertos(false)}>
+          Ver resultados
+        </button>}
+      >
+        {filtros}
+      </Modal>
     </div>
   );
 }

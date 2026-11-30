@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import Migas from "../components/Migas";
 import { useAuth } from "../context/AuthContext";
 import { useTienda } from "../context/TiendaContext";
-import { ESTADO_PUBLICACION, etiquetaTipo } from "../lib/catalogos";
+import { ESTADO_PUBLICACION, esPublicacionTrasladada, etiquetaTipo } from "../lib/catalogos";
 import { formatoCLP } from "../lib/formato";
 
 export default function MisPublicaciones() {
@@ -48,7 +48,9 @@ export default function MisPublicaciones() {
                   <td>{formatoCLP(p.precio)}</td>
                   <td>
                     <span className={`badge ${ESTADO_PUBLICACION[p.estado].clase}`}>{ESTADO_PUBLICACION[p.estado].texto}</span>
-                    {p.motivoRechazo && <div className="small text-body-secondary">{p.motivoRechazo}</div>}
+                    {p.motivoRechazo && !esPublicacionTrasladada(p) && (
+                      <div className="small text-body-secondary">{p.motivoRechazo}</div>
+                    )}
                   </td>
                   <td>
                     {(p.estado === "activa" || p.estado === "pendiente") && <EditarSkin producto={p}/>}

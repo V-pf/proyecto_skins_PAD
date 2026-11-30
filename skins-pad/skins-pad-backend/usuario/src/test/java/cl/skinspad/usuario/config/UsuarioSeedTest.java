@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class UsuarioSeedTest {
-    @Test void creaVendedorVerificadoEnUnaBaseDemoExistente() throws Exception {
+    @Test void creaVendedorSinVerificacionPreviaEnUnaBaseDemoExistente() throws Exception {
         var repo = mock(UsuarioRepository.class);
         var encoder = mock(PasswordEncoder.class);
         when(encoder.encode("Demo1234!")).thenReturn("hash-demo");
@@ -20,7 +20,7 @@ class UsuarioSeedTest {
         var u = captura.getValue();
         assertEquals("vendedor_demo", u.getUsername());
         assertEquals(Rol.cliente, u.getRol());
-        assertTrue(u.isVerificado());
+        assertFalse(u.isVerificado());
         assertFalse(u.isSuspendido());
         assertEquals("hash-demo", u.getPasswordHash());
     }

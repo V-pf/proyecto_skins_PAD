@@ -8,5 +8,14 @@ public class SoporteNotificacion {
  @Column(nullable=false,length=200) private String texto;
  @Column(nullable=false,length=120) private String enlace;
  @Column(nullable=false) private Instant fecha=Instant.now();
- public SoporteNotificacion(String clave,String para,String texto,String enlace){this.clave=clave;destinatario=para;this.texto=texto;this.enlace=enlace;}
+ public SoporteNotificacion(String clave,String para,String texto,String enlace){
+  this(clave, para, texto, enlace, Instant.now());
+ }
+ SoporteNotificacion(String clave, String para, String texto, String enlace, Instant fecha) {
+  this.clave = clave;
+  this.destinatario = para;
+  this.texto = texto;
+  this.enlace = enlace;
+  this.fecha = fecha;
+ }
 }

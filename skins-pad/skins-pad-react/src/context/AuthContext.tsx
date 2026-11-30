@@ -17,6 +17,7 @@ export interface DatosRegistro {
   correo: string;
   clave: string;
   fechaNacimiento: string;
+  linkSteam: string;
 }
 
 interface Auth {
@@ -95,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username: d.usuario,
         password: d.clave,
         fechaNacimiento: d.fechaNacimiento,
+        linkSteam: d.linkSteam,
       });
       return ingresar(d.usuario, d.clave, false);
     } catch (e) {

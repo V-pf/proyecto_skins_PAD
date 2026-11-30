@@ -1,5 +1,5 @@
 import AvisosSoporte from "./soporte/AvisosSoporte";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -9,7 +9,6 @@ const ENLACES_CUENTA_CLIENTE = [
   { a: "/cliente/panel", texto: "Resumen", emoji: "📊" },
   { a: "/cliente/compras", texto: "Compras", emoji: "🛒" },
   { a: "/cliente/ventas", texto: "Ventas", emoji: "💰" },
-  { a: "/cliente/pagos", texto: "Pagos", emoji: "💳" },
   { a: "/cliente/inventario", texto: "Inventario", emoji: "🎒" },
   { a: "/cliente/publicaciones", texto: "Publicaciones", emoji: "📦" },
   { a: "/cliente/billetera", texto: "Billetera", emoji: "👛" },
@@ -25,7 +24,21 @@ export default function Header() {
   const ubicacion = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
+  const cabecera = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    const elemento = cabecera.current;
+    if (!elemento) return;
+    const estilos = document.documentElement.style;
+    const medir = () => estilos.setProperty("--alto-cabecera", `${Math.ceil(elemento.getBoundingClientRect().height)}px`);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    return () => {
+      observador.disconnect();
+      estilos.removeProperty("--alto-cabecera");
+    };
+  }, []);
 
   // al cambiar de página se cierran los menús
   useEffect(() => {
@@ -42,7 +55,7 @@ export default function Header() {
   const claseLink = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? " active" : ""}`;
 
   return (
-    <header className="sitio-header sticky-top">
+    <header ref={cabecera} className="sitio-header sticky-top">
       <a className="visually-hidden-focusable" href="#contenido">
         Saltar al contenido
       </a>

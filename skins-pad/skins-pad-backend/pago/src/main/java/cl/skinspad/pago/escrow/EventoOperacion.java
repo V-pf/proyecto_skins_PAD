@@ -11,5 +11,15 @@ public class EventoOperacion {
  @Column(nullable=false,updatable=false,length=40) private String estado;
  @Column(updatable=false,length=1000) private String motivo;
  @Column(nullable=false,updatable=false) private Instant fecha=Instant.now();
- public EventoOperacion(Operacion o,String actor,String accion,String motivo){this.operacionId=o.getId();this.actor=actor;this.accion=accion;this.estado=o.getEstado().name();this.motivo=motivo;}
+ public EventoOperacion(Operacion o,String actor,String accion,String motivo){
+  this(o, actor, accion, o.getEstado(), motivo, Instant.now());
+ }
+ public EventoOperacion(Operacion o, String actor, String accion, EstadoOperacion estado, String motivo, Instant fecha) {
+  this.operacionId = o.getId();
+  this.actor = actor;
+  this.accion = accion;
+  this.estado = estado.name();
+  this.motivo = motivo;
+  this.fecha = fecha;
+ }
 }

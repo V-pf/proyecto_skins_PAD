@@ -7,6 +7,7 @@ import cl.skinspad.usuario.dto.EstadoUsuarioRequest;
 import cl.skinspad.usuario.dto.LoginRequest;
 import cl.skinspad.usuario.dto.LoginResponse;
 import cl.skinspad.usuario.dto.MovimientoSaldoRequest;
+import cl.skinspad.usuario.dto.PerfilRequest;
 import cl.skinspad.usuario.dto.RegistroRequest;
 import cl.skinspad.usuario.repository.SesionRepository;
 import cl.skinspad.usuario.repository.UsuarioRepository;
@@ -15,7 +16,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class UsuarioService {
+
+  private static final String PREFIJO_STEAM = "https://steamcommunity.com/";
+  private static final Pattern DOMINIO_STEAM =
+      Pattern.compile("^(?:https?://)?(?:www\\.)?steamcommunity\\.com/", Pattern.CASE_INSENSITIVE);
+  private static final Pattern RUTA_PERFIL_STEAM =
+      Pattern.compile("(?:(id|profiles)/)?([a-z0-9_-]+)/?", Pattern.CASE_INSENSITIVE);
 
   private final cl.skinspad.usuario.repository.MovimientoRepository movimientos;
   private final UsuarioRepository usuarios;
@@ -46,6 +55,8 @@ public class UsuarioService {
     if (request.fechaNacimiento().plusYears(18).isAfter(LocalDate.now())) {
       throw new IllegalArgumentException("Debes tener al menos 18 años");
     }
+    String linkSteam = normalizarPerfilSteam(request.linkSteam());
+    if (linkSteam == null) throw new IllegalArgumentException("El enlace a tu perfil de Steam es obligatorio.");
 
     // La cuenta parte como cliente, sin verificar y con saldo cero.
     Usuario usuario = new Usuario();
@@ -53,6 +64,7 @@ public class UsuarioService {
     usuario.setNombre(request.nombre().trim());
     usuario.setUsername(username);
     usuario.setEmail(email);
+    usuario.setLinkSteam(linkSteam);
     usuario.setPasswordHash(encoder.encode(request.password()));
     usuario.setFechaNacimiento(request.fechaNacimiento());
     usuario.setRol(Rol.cliente);
@@ -143,9 +155,9 @@ public class UsuarioService {
   }
 
   @Transactional
-  // Se cambian solo los datos enviados. La suspensión pide un motivo y la primera verificación avisa por correo.
   public Usuario actualizarEstado(String id, EstadoUsuarioRequest request) {
-    Usuario usuario = buscar(id);
+    Usuario usuario = usuarios.bloquear(id)
+        .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
     if (request.suspendido() != null) {
       if (Boolean.TRUE.equals(request.suspendido())) {
         if (request.motivo() == null || request.motivo().isBlank())
@@ -155,19 +167,32 @@ public class UsuarioService {
       }
       usuario.setSuspendido(request.suspendido());
     }
-    if (request.verificado() != null) {
-      if (Boolean.TRUE.equals(request.verificado()) && !usuario.isVerificado())
-        correo.encolar(
-            "VERIFICADA-" + id,
-            usuario.getEmail(),
-            "Cuenta verificada",
-            "Tu cuenta fue verificada. Ya puedes publicar skins.");
-      usuario.setVerificado(request.verificado());
-    }
     if (request.rol() != null) {
       usuario.setRol(request.rol());
     }
+    if (Boolean.TRUE.equals(request.verificado())) {
+      if (usuario.getRol() != Rol.cliente) {
+        throw new IllegalArgumentException("La verificación se aplica a cuentas de clientes");
+      }
+      usuario.setVerificacionManual(true);
+      usuario.setVerificado(true);
+    }
     return usuarios.save(usuario);
+  }
+
+  @Transactional
+  public void actualizarVerificacionPorActividad(List<String> cuentas) {
+    var elegibles = Set.copyOf(cuentas);
+    for (var cuenta : usuarios.bloquearParaVerificacion(elegibles)) {
+      boolean verificada = cuenta.getRol() == Rol.cliente
+          && (Boolean.TRUE.equals(cuenta.getVerificacionManual()) || elegibles.contains(cuenta.getId()));
+      if (cuenta.isVerificado() == verificada) continue;
+      cuenta.setVerificado(verificada);
+      if (verificada) {
+        correo.encolar("VERIFICADA-" + cuenta.getId(), cuenta.getEmail(), "Cuenta verificada",
+            "Tu cuenta fue verificada por tus compras y ventas completadas en Skins PAD.");
+      }
+    }
   }
 
   @Transactional
@@ -224,20 +249,38 @@ public class UsuarioService {
     } else if (tipo.equals("ABONO")) abonarSaldo(id, r.monto());
     else debitarSaldo(id, r.monto());
     movimientos.save(
-        new cl.skinspad.usuario.domain.Movimiento(id, r.referencia(), r.monto(), tipo));
+        new cl.skinspad.usuario.domain.Movimiento(id, r.referencia(), r.monto(), tipo, r.fecha()));
     return u;
   }
 
   @Transactional
-  public Usuario perfil(String id, cl.skinspad.usuario.dto.PerfilRequest r) {
-    Usuario u = buscar(id);
+  public Usuario perfil(String id, PerfilRequest r) {
+    Usuario u = usuarios.bloquear(id)
+        .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
     // Si cambia el correo, se comprueba que siga disponible antes de guardar el perfil.
     String email = r.email().trim().toLowerCase();
     if (!email.equalsIgnoreCase(u.getEmail()) && usuarios.existsByEmailIgnoreCase(email))
       throw new IllegalArgumentException("El correo ya está registrado");
+    if (r.linkSteam() != null) u.setLinkSteam(normalizarPerfilSteam(r.linkSteam()));
     u.setEmail(email);
     u.setNombre(r.nombre().trim());
     return usuarios.save(u);
+  }
+
+  private String normalizarPerfilSteam(String valor) {
+    if (valor == null || valor.isBlank()) return null;
+    var perfil = RUTA_PERFIL_STEAM.matcher(DOMINIO_STEAM.matcher(valor.strip()).replaceFirst(""));
+    String mensaje = "Escribe tu alias, SteamID o un enlace de perfil de steamcommunity.com.";
+    if (!perfil.matches()) throw new IllegalArgumentException(mensaje);
+
+    String tipo = perfil.group(1);
+    String identificador = perfil.group(2);
+    boolean numerico = tipo == null ? identificador.matches("[0-9]{17}") : "profiles".equalsIgnoreCase(tipo);
+    if (numerico && !identificador.matches("[0-9]+")) throw new IllegalArgumentException(mensaje);
+
+    String enlace = PREFIJO_STEAM + (numerico ? "profiles/" : "id/") + identificador;
+    if (enlace.length() > 500) throw new IllegalArgumentException("El enlace de Steam es demasiado largo.");
+    return enlace;
   }
 
   private void validarMontoSaldo(BigDecimal monto) {
