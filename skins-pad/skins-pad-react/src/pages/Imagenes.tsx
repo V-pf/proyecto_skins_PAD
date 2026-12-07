@@ -35,10 +35,7 @@ export default function Imagenes({ producto }: { producto: Producto }) {
             e.target.value = "";
             if (!f) return;
             void ejecutar(async () => {
-              if (
-                f.size > 32768 ||
-                !["image/jpeg", "image/png"].includes(f.type)
-              )
+              if (f.size > 32768 || !["image/jpeg", "image/png"].includes(f.type))
                 throw Error("Usa JPG o PNG de hasta 32 KB.");
               // Convierte la imagen a texto para enviarla al catálogo. La primera se marca como principal.
               const url = await new Promise<string>((res, rej) => {
@@ -56,9 +53,7 @@ export default function Imagenes({ producto }: { producto: Producto }) {
           }}
         />
       </label>
-      <small className="d-block">
-        Sin fotos propias se usa la ilustración del tipo de arma.
-      </small>
+      <small className="d-block">Sin fotos propias se usa la ilustración del tipo de arma.</small>
     </div>
   );
 }

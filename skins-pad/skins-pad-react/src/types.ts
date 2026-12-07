@@ -1,5 +1,14 @@
 // Datos que describen el tipo, la rareza y el desgaste de una skin.
-export type Tipo = "rifle" | "francotirador" | "pistola" | "subfusil" | "escopeta" | "ametralladora" | "cuchillo" | "guantes" | "sticker";
+export type Tipo =
+  | "rifle"
+  | "francotirador"
+  | "pistola"
+  | "subfusil"
+  | "escopeta"
+  | "ametralladora"
+  | "cuchillo"
+  | "guantes"
+  | "sticker";
 
 export type Grado =
   | "consumidor"
@@ -13,7 +22,13 @@ export type Grado =
 
 export type Desgaste = "fn" | "mw" | "ft" | "ww" | "bs" | "na";
 
-export type EstadoPublicacion = "activa" | "pendiente" | "rechazada" | "inactiva" | "vendida" | "eliminada";
+export type EstadoPublicacion =
+  | "activa"
+  | "pendiente"
+  | "rechazada"
+  | "inactiva"
+  | "vendida"
+  | "eliminada";
 
 // Publicación del catálogo con sus datos de venta y su estado de revisión.
 export interface Producto {
@@ -31,7 +46,7 @@ export interface Producto {
   inventarioId?: number | null;
   revisionApta?: boolean | null;
   categoriaId?: number;
-  imagenes?: {id:number;urlImagen:string;esPrincipal:boolean}[];
+  imagenes?: { id: number; urlImagen: string; esPrincipal: boolean }[];
   coleccion?: string;
   descripcion?: string;
   motivoRechazo?: string;
@@ -59,4 +74,3 @@ export interface ItemCarrito {
   productoId: number;
   cantidad: number;
 }
-

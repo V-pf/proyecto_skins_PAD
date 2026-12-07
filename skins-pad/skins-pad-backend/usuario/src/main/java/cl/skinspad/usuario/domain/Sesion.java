@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @Table(name = "sesiones")
 @Data
 @NoArgsConstructor
-
 public class Sesion {
 
     @Id

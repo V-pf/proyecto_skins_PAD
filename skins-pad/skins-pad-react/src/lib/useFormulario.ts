@@ -24,7 +24,7 @@ export interface FormApi<T extends Valores> {
 export function useFormulario<T extends Valores>(
   id: string,
   inicial: T,
-  validar: (v: T) => Errores<T>
+  validar: (v: T) => Errores<T>,
 ): FormApi<T> {
   const [valores, setValores] = useState<T>(inicial);
   const [tocados, setTocados] = useState<Partial<Record<keyof T, boolean>>>({});
@@ -42,7 +42,7 @@ export function useFormulario<T extends Valores>(
     valores,
     errores: visibles,
     intento,
-    set: (nombre, valor) => setValores((prev) => ({ ...prev, [nombre]: valor } as T)),
+    set: (nombre, valor) => setValores((prev) => ({ ...prev, [nombre]: valor }) as T),
     tocar: (nombre) => setTocados((prev) => ({ ...prev, [nombre]: true })),
     validar: () => {
       setIntento(true);

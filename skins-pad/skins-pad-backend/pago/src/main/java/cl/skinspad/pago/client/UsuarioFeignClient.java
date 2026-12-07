@@ -10,10 +10,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 /** Cliente HTTP hacia el microservicio propietario de las cuentas y saldos. */
-@FeignClient(
-    name = "skins-pad-usuario",
-    url = "${services.usuario-url:http://localhost:8082}"
-)
+@FeignClient(name = "skins-pad-usuario", url = "${services.usuario-url:http://localhost:8087}")
 public interface UsuarioFeignClient {
 
     record Actividad(List<String> cuentas) {}
@@ -21,8 +18,10 @@ public interface UsuarioFeignClient {
     @PutMapping("/api/internal/usuarios/verificacion")
     void actualizarVerificacionPorActividad(@RequestBody Actividad actividad);
 
-    record Recibo(String referencia,String detalle){}
-    @PostMapping("/api/usuarios/{id}/saldo/recibo") void recibo(@PathVariable("id") String id,@RequestBody Recibo r);
+    record Recibo(String referencia, String detalle) {}
+
+    @PostMapping("/api/usuarios/{id}/saldo/recibo")
+    void recibo(@PathVariable("id") String id, @RequestBody Recibo r);
 
     @GetMapping("/api/usuarios/{id}")
     UsuarioRemoto buscar(@PathVariable("id") String id);

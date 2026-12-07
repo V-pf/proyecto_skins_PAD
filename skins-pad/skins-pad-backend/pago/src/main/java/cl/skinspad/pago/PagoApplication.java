@@ -10,7 +10,9 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 public class PagoApplication {
     @org.springframework.context.annotation.Bean
     cl.skinspad.seguridad.VerificadorJwt verificadorJwt(
-            @org.springframework.beans.factory.annotation.Value("${USUARIO_URL:http://localhost:8087}") String url)
+            @org.springframework.beans.factory.annotation.Value(
+                            "${USUARIO_URL:http://localhost:8087}")
+                    String url)
             throws java.net.MalformedURLException {
         return new cl.skinspad.seguridad.VerificadorJwt(url);
     }

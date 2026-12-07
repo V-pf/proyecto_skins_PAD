@@ -21,8 +21,7 @@ public class UsuarioClient {
             UsuarioRemoto usuario = cliente.buscar(id);
             if (usuario == null || usuario.id() == null) {
                 throw new EntityNotFoundException(
-                    "El servicio de usuarios no devolvió al usuario solicitado"
-                );
+                        "El servicio de usuarios no devolvió al usuario solicitado");
             }
             return usuario;
         } catch (FeignException.NotFound exception) {
@@ -30,7 +29,9 @@ public class UsuarioClient {
         }
     }
 
-    public void recibo(String id,String ref,String detalle){cliente.recibo(id,new UsuarioFeignClient.Recibo(ref,detalle));}
+    public void recibo(String id, String ref, String detalle) {
+        cliente.recibo(id, new UsuarioFeignClient.Recibo(ref, detalle));
+    }
 
     public void actualizarVerificacionPorActividad(List<String> cuentas) {
         cliente.actualizarVerificacionPorActividad(new UsuarioFeignClient.Actividad(cuentas));

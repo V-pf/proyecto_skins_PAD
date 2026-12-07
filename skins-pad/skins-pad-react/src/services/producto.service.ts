@@ -10,9 +10,12 @@ export const productoService = {
     await solicitar<void>(`/productos/${id}?motivo=${encodeURIComponent(motivo)}`, "DELETE");
   },
   async cambiarEstado(id: number, estado: string, motivoRechazo?: string) {
-    return productoUI(await solicitar<ProductoAPI>(
-      "/productos/" + id + "/estado", "PATCH", { estado, motivoRechazo },
-    ));
+    return productoUI(
+      await solicitar<ProductoAPI>("/productos/" + id + "/estado", "PATCH", {
+        estado,
+        motivoRechazo,
+      }),
+    );
   },
   async actualizar(id: number, datos: unknown) {
     return productoUI(await solicitar<ProductoAPI>("/productos/" + id, "PUT", datos));

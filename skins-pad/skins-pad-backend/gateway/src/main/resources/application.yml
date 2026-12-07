@@ -10,7 +10,7 @@ spring:
         webflux:
           globalcors:
             cors-configurations:
-              '[/**]':
+              "[/**]":
                 allowCredentials: true
                 allowedOrigins:
                   - http://localhost:5173
@@ -34,7 +34,7 @@ spring:
               predicates:
                 - Path=/api/productos/**,/api/categorias/**,/api/inventario/publicaciones
             - id: inventario-service
-              uri: ${INVENTARIO_SERVICE_URL:http://127.0.0.1:8082}
+              uri: ${INVENTARIO_SERVICE_URL:http://127.0.0.1:8092}
               predicates:
                 - Path=/api/inventario,/api/inventario/{itemId}/precios
             - id: calificacion-service

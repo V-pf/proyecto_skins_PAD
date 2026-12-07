@@ -7,7 +7,13 @@ export function useCarga<T>(
   inicial: T,
   activo = true,
 ) {
-  const [estado, setEstado] = useState({ cargar, datos: inicial, cargando: activo, error: "", resuelto: false });
+  const [estado, setEstado] = useState({
+    cargar,
+    datos: inicial,
+    cargando: activo,
+    error: "",
+    resuelto: false,
+  });
   const turno = useRef(0);
   const cargarActual = useRef(cargar);
   cargarActual.current = cargar;
@@ -48,15 +54,18 @@ export function useCarga<T>(
     };
   }, [recargar]);
 
-  const setDatos = useCallback((valor: SetStateAction<T>) => {
-    if (!montado.current || cargarActual.current !== cargar) return;
-    setEstado((prev) => {
-      // Una operación de la cuenta anterior no puede modificar la cuenta actual.
-      if (prev.cargar !== cargar) return prev;
-      const datos = typeof valor === "function" ? (valor as (prev: T) => T)(prev.datos) : valor;
-      return { ...prev, datos };
-    });
-  }, [cargar]);
+  const setDatos = useCallback(
+    (valor: SetStateAction<T>) => {
+      if (!montado.current || cargarActual.current !== cargar) return;
+      setEstado((prev) => {
+        // Una operación de la cuenta anterior no puede modificar la cuenta actual.
+        if (prev.cargar !== cargar) return prev;
+        const datos = typeof valor === "function" ? (valor as (prev: T) => T)(prev.datos) : valor;
+        return { ...prev, datos };
+      });
+    },
+    [cargar],
+  );
 
   const vigente = estado.cargar === cargar;
   return {

@@ -20,22 +20,40 @@ public final class ConsultaHistorica {
     private ConsultaHistorica() {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Publicacion(Long id, String nombre, String descripcion, BigDecimal precio, String estado,
-        LocalDateTime fechaCreacion) {}
+    public record Publicacion(
+            Long id,
+            String nombre,
+            String descripcion,
+            BigDecimal precio,
+            String estado,
+            LocalDateTime fechaCreacion) {}
 
-    public record Operacion(String referencia, Long operacionId, Long productoId, String estado,
-        Instant creada, Instant completada) {}
+    public record Operacion(
+            String referencia,
+            Long operacionId,
+            Long productoId,
+            String estado,
+            Instant creada,
+            Instant completada) {}
 
     public static Map<String, Publicacion> publicaciones(String url) {
-        var publicaciones = cliente(url).get().uri("/api/productos")
-            .retrieve().body(new ParameterizedTypeReference<List<Publicacion>>() {});
+        var publicaciones =
+                cliente(url)
+                        .get()
+                        .uri("/api/productos")
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<List<Publicacion>>() {});
         var resultado = new HashMap<String, Publicacion>();
         if (publicaciones == null) return resultado;
         for (var publicacion : publicaciones) {
             String descripcion = publicacion.descripcion();
-            if (descripcion != null && descripcion.startsWith(DatosHistoricos.PREFIJO_PUBLICACION)
+            if (descripcion != null
+                    && descripcion.startsWith(DatosHistoricos.PREFIJO_PUBLICACION)
                     && descripcion.endsWith(".")) {
-                String codigo = descripcion.substring(DatosHistoricos.PREFIJO_PUBLICACION.length(), descripcion.length() - 1);
+                String codigo =
+                        descripcion.substring(
+                                DatosHistoricos.PREFIJO_PUBLICACION.length(),
+                                descripcion.length() - 1);
                 resultado.put(codigo, publicacion);
             }
         }
@@ -43,8 +61,13 @@ public final class ConsultaHistorica {
     }
 
     public static Map<String, Operacion> operaciones(String url, String clave) {
-        var operaciones = cliente(url).get().uri("/api/internal/custodia/historicas")
-            .header("X-Skins-Internal", clave).retrieve().body(new ParameterizedTypeReference<List<Operacion>>() {});
+        var operaciones =
+                cliente(url)
+                        .get()
+                        .uri("/api/internal/custodia/historicas")
+                        .header("X-Skins-Internal", clave)
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<List<Operacion>>() {});
         var resultado = new HashMap<String, Operacion>();
         if (operaciones != null) {
             for (var operacion : operaciones) resultado.put(operacion.referencia(), operacion);
@@ -63,7 +86,8 @@ public final class ConsultaHistorica {
     public static String claveInterna(Environment entorno) {
         String configurada = entorno.getProperty("INTERNAL_API_KEY", "").trim();
         if (!configurada.isEmpty()) return configurada;
-        for (Path carpeta = Path.of(System.getProperty("user.dir")).toAbsolutePath(); carpeta != null;
+        for (Path carpeta = Path.of(System.getProperty("user.dir")).toAbsolutePath();
+                carpeta != null;
                 carpeta = carpeta.getParent()) {
             for (Path backend : List.of(carpeta, carpeta.resolve("skins-pad-backend"))) {
                 if (!Files.isRegularFile(backend.resolve("pago/pom.xml"))) continue;
@@ -71,7 +95,8 @@ public final class ConsultaHistorica {
                     String clave = Files.readString(backend.resolve(".internal-api-key")).trim();
                     if (clave.length() >= 32) return clave;
                 } catch (IOException error) {
-                    throw new IllegalStateException("Pago aún no tiene disponible la credencial local.", error);
+                    throw new IllegalStateException(
+                            "Pago aún no tiene disponible la credencial local.", error);
                 }
             }
         }

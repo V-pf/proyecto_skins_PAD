@@ -50,14 +50,12 @@ export interface Pago {
   montoTotal: number;
   simulado?: boolean | null;
   numeroOperacion?: string;
-  liquidado?:boolean;
+  liquidado?: boolean;
   cuotas?: number;
   referenciaExterna?: string;
-  precios?:Record<string,number>;
+  precios?: Record<string, number>;
   productoIds?: number[];
 }
 export function fallo(e: unknown) {
-  return e instanceof Error
-    ? e.message
-    : "No se pudo conectar con el servidor.";
+  return e instanceof Error ? e.message : "No se pudo conectar con el servidor.";
 }

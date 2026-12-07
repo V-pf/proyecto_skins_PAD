@@ -11,12 +11,14 @@ import org.springframework.stereotype.Component;
 @Order(100)
 @RequiredArgsConstructor
 public class CategoriasInventarioSeed implements CommandLineRunner {
-  private final CategoriaRepository categorias;
+    private final CategoriaRepository categorias;
 
-  public void run(String... args) {
-    for (String nombre : java.util.List.of("Escopetas", "Ametralladoras")) {
-      if (categorias.findAll().stream().noneMatch(c -> nombre.equalsIgnoreCase(c.getNombre())))
-        categorias.save(new Categoria(null, nombre, "Skins de " + nombre.toLowerCase(), true));
+    public void run(String... args) {
+        for (String nombre : java.util.List.of("Escopetas", "Ametralladoras")) {
+            if (categorias.findAll().stream()
+                    .noneMatch(c -> nombre.equalsIgnoreCase(c.getNombre())))
+                categorias.save(
+                        new Categoria(null, nombre, "Skins de " + nombre.toLowerCase(), true));
+        }
     }
-  }
 }

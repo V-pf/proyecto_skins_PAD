@@ -28,11 +28,17 @@ export default function Login() {
     (v): Errores<LoginForm> => ({
       identificador: requerido(v.identificador),
       clave: requerido(v.clave),
-    })
+    }),
   );
 
   // si ya hay sesión no tiene sentido mostrar el login
-  if (usuario) return <Navigate to={usuario.rol === "admin" ? "/admin/panel" : (desde ?? "/cliente/panel")} replace />;
+  if (usuario)
+    return (
+      <Navigate
+        to={usuario.rol === "admin" ? "/admin/panel" : (desde ?? "/cliente/panel")}
+        replace
+      />
+    );
 
   // Al iniciar sesión se vuelve a la página solicitada o se abre el panel de la cuenta.
   async function enviar(e: FormEvent) {
@@ -40,7 +46,11 @@ export default function Login() {
     setErrorServidor("");
     if (!form.validar()) return;
     setEnviando(true);
-    const error = await ingresar(form.valores.identificador, form.valores.clave, form.valores.recordar);
+    const error = await ingresar(
+      form.valores.identificador,
+      form.valores.clave,
+      form.valores.recordar,
+    );
     setEnviando(false);
     if (error) {
       setErrorServidor(error);
@@ -69,9 +79,27 @@ export default function Login() {
             {errorServidor}
           </div>
         )}
-        <Campo form={form} nombre="identificador" etiqueta="Usuario o correo" placeholder="penquista_gamer" autoComplete="username" />
-        <Campo form={form} nombre="clave" tipo="password" etiqueta="Contraseña" placeholder="••••••••" autoComplete="current-password" />
-        <Campo form={form} nombre="recordar" tipo="checkbox" etiqueta="Mantener la sesión iniciada en este dispositivo" />
+        <Campo
+          form={form}
+          nombre="identificador"
+          etiqueta="Usuario o correo"
+          placeholder="penquista_gamer"
+          autoComplete="username"
+        />
+        <Campo
+          form={form}
+          nombre="clave"
+          tipo="password"
+          etiqueta="Contraseña"
+          placeholder="••••••••"
+          autoComplete="current-password"
+        />
+        <Campo
+          form={form}
+          nombre="recordar"
+          tipo="checkbox"
+          etiqueta="Mantener la sesión iniciada en este dispositivo"
+        />
         <button type="submit" className="btn btn-primary" disabled={enviando}>
           {enviando ? "Ingresando..." : "Ingresar"}
         </button>
@@ -84,10 +112,18 @@ export default function Login() {
         <p className="fw-semibold mb-1">Acceso de demostración</p>
         <p className="small mb-2">Rellena el formulario con una cuenta de ejemplo:</p>
         <div className="d-flex gap-2 flex-wrap">
-          <button type="button" className="btn btn-sm btn-outline-light" onClick={() => rellenar("penquista_gamer", "Demo1234!")}>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-light"
+            onClick={() => rellenar("penquista_gamer", "Demo1234!")}
+          >
             Cliente de ejemplo
           </button>
-          <button type="button" className="btn btn-sm btn-outline-light" onClick={() => rellenar("admin", "Admin1234!")}>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-light"
+            onClick={() => rellenar("admin", "Admin1234!")}
+          >
             Administrador de ejemplo
           </button>
         </div>

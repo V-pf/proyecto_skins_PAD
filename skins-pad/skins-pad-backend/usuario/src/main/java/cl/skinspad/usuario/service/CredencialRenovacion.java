@@ -8,6 +8,7 @@ import java.util.HexFormat;
 
 public final class CredencialRenovacion {
     private static final SecureRandom RANDOM = new SecureRandom();
+
     private CredencialRenovacion() {}
 
     public static String generar() {
@@ -18,8 +19,10 @@ public final class CredencialRenovacion {
 
     public static String idSesion(String secreto) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(secreto.getBytes(StandardCharsets.US_ASCII)));
+            return HexFormat.of()
+                    .formatHex(
+                            MessageDigest.getInstance("SHA-256")
+                                    .digest(secreto.getBytes(StandardCharsets.US_ASCII)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

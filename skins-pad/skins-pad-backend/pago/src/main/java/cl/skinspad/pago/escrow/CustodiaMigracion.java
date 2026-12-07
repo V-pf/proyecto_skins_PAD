@@ -28,10 +28,11 @@ public class CustodiaMigracion {
     public void importar(Long pagoId) {
         var pago = pagos.bloquear(pagoId).orElseThrow();
         if (Boolean.TRUE.equals(pago.getCustodia())) return;
-        var lineas = pago.getOperaciones().stream()
-                .filter(o -> Operacion.PENDIENTE_IMPORTACION.equals(o.getCausa()))
-                .sorted(java.util.Comparator.comparing(Operacion::getProductoId))
-                .toList();
+        var lineas =
+                pago.getOperaciones().stream()
+                        .filter(o -> Operacion.PENDIENTE_IMPORTACION.equals(o.getCausa()))
+                        .sorted(java.util.Comparator.comparing(Operacion::getProductoId))
+                        .toList();
         if (lineas.isEmpty()) return;
 
         boolean completo = lineas.size() == pago.getOperaciones().size();
@@ -47,10 +48,11 @@ public class CustodiaMigracion {
             }
             // Otros fallos HTTP abortan toda esta transacción: no se confunde
             // un servicio apagado con una publicación eliminada.
-            boolean vendedorConocido = skin != null && skin.vendedorId() != null
-                    && !skin.vendedorId().isBlank();
+            boolean vendedorConocido =
+                    skin != null && skin.vendedorId() != null && !skin.vendedorId().isBlank();
             o.setVendedorId(vendedorConocido ? skin.vendedorId() : "LEGACY_DESCONOCIDO");
-            o.setNombre(skin != null && skin.nombre() != null ? skin.nombre() : "Skin #" + productoId);
+            o.setNombre(
+                    skin != null && skin.nombre() != null ? skin.nombre() : "Skin #" + productoId);
             Long precio = entero(o.getPrecio());
             completo &= vendedorConocido && precio != null && precio > 0;
             if (precio != null && precio > 0) subtotal = Math.addExact(subtotal, precio);
@@ -66,8 +68,11 @@ public class CustodiaMigracion {
             o.setComisionBps(-1);
             if (completo) {
                 acumulado = Math.addExact(acumulado, o.precioEnPesos());
-                long bruto = BigInteger.valueOf(total).multiply(BigInteger.valueOf(acumulado))
-                        .divide(BigInteger.valueOf(subtotal)).longValueExact();
+                long bruto =
+                        BigInteger.valueOf(total)
+                                .multiply(BigInteger.valueOf(acumulado))
+                                .divide(BigInteger.valueOf(subtotal))
+                                .longValueExact();
                 o.setComision(bruto - asignado - o.precioEnPesos());
                 asignado = bruto;
             }
@@ -80,20 +85,28 @@ public class CustodiaMigracion {
                 o.setEstado(EstadoOperacion.CONGELADA);
                 o.setCausa("LEGACY_DATOS_INCOMPLETOS");
             } else {
-                o.setEstado(switch (pago.getEstado()) {
-                    case APROBADO -> Boolean.TRUE.equals(pago.getLiquidado())
-                            ? EstadoOperacion.COMPLETADA : EstadoOperacion.CONGELADA;
-                    case RECHAZADO -> EstadoOperacion.CANCELADA;
-                    case REEMBOLSADO -> EstadoOperacion.REEMBOLSADA;
-                    case PENDIENTE -> EstadoOperacion.CONGELADA;
-                });
+                o.setEstado(
+                        switch (pago.getEstado()) {
+                            case APROBADO ->
+                                    Boolean.TRUE.equals(pago.getLiquidado())
+                                            ? EstadoOperacion.COMPLETADA
+                                            : EstadoOperacion.CONGELADA;
+                            case RECHAZADO -> EstadoOperacion.CANCELADA;
+                            case REEMBOLSADO -> EstadoOperacion.REEMBOLSADA;
+                            case PENDIENTE -> EstadoOperacion.CONGELADA;
+                        });
                 o.setCausa("MIGRACION_HISTORICA_FECHA_APROXIMADA");
                 if (o.getEstado() == EstadoOperacion.COMPLETADA) o.setCompletada(fecha);
             }
-            eventos.save(new EventoOperacion(o, "MIGRACION", "IMPORTAR",
-                    "Importación automática sin movimientos de dinero. "
-                    + (completo ? "Se conserva el cobro y precio históricos."
-                            : "Datos incompletos: requiere conciliación; no se estiman fondos.")));
+            eventos.save(
+                    new EventoOperacion(
+                            o,
+                            "MIGRACION",
+                            "IMPORTAR",
+                            "Importación automática sin movimientos de dinero. "
+                                    + (completo
+                                            ? "Se conserva el cobro y precio históricos."
+                                            : "Datos incompletos: requiere conciliación; no se estiman fondos.")));
         }
         if (activarPendiente) {
             // Reutiliza pedidoId: el job habitual recupera el débito idempotente,
@@ -106,7 +119,10 @@ public class CustodiaMigracion {
 
     private static Long entero(BigDecimal importe) {
         if (importe == null) return null;
-        try { return importe.longValueExact(); }
-        catch (ArithmeticException datoIncompatible) { return null; }
+        try {
+            return importe.longValueExact();
+        } catch (ArithmeticException datoIncompatible) {
+            return null;
+        }
     }
 }

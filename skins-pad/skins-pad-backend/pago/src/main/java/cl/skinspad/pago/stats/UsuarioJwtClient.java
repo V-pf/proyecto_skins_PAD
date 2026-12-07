@@ -18,7 +18,8 @@ public class UsuarioJwtClient implements StatsUserClient {
         try {
             return remoto.validarBearer("Bearer " + token);
         } catch (feign.FeignException.Forbidden e) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN);
         }
     }
 
@@ -26,9 +27,12 @@ public class UsuarioJwtClient implements StatsUserClient {
         return remoto.users();
     }
 
-    @FeignClient(name="statsUsersJwt", url="${services.usuario-url:http://localhost:8087}")
+    @FeignClient(name = "statsUsersJwt", url = "${services.usuario-url:http://localhost:8087}")
     public interface Remote {
-        @GetMapping("/api/auth/validar") Identity validarBearer(@RequestHeader("Authorization") String bearer);
-        @GetMapping("/api/usuarios/publicos") List<PublicUser> users();
+        @GetMapping("/api/auth/validar")
+        Identity validarBearer(@RequestHeader("Authorization") String bearer);
+
+        @GetMapping("/api/usuarios/publicos")
+        List<PublicUser> users();
     }
 }

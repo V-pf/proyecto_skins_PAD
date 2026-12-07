@@ -32,14 +32,14 @@ public class PagoService {
         }
         if (pagos.findByPedidoId(request.pedidoId()).isPresent()) {
             throw new IllegalArgumentException(
-                "Ya existe un pago para el pedido " + request.pedidoId()
-            );
+                    "Ya existe un pago para el pedido " + request.pedidoId());
         }
 
         // Todo pago debe estar relacionado con un usuario existente y no suspendido.
         UsuarioRemoto usuario = usuarios.buscar(request.usuarioId());
         if (Boolean.TRUE.equals(usuario.suspendido())) {
-            throw new IllegalStateException("No se puede procesar un pago de una cuenta suspendida");
+            throw new IllegalStateException(
+                    "No se puede procesar un pago de una cuenta suspendida");
         }
 
         Pago pago = new Pago();
@@ -54,10 +54,7 @@ public class PagoService {
         // El pago queda pendiente por defecto. Con saldo se aprueba después del débito.
         if (request.metodo() == MetodoPago.SALDO) {
             usuarios.debitar(
-                usuario.id(),
-                request.montoTotal(),
-                "Pago del pedido " + request.pedidoId()
-            );
+                    usuario.id(), request.montoTotal(), "Pago del pedido " + request.pedidoId());
             pago.setEstado(EstadoPago.APROBADO);
         }
 
@@ -90,10 +87,13 @@ public class PagoService {
         Pago pago = buscar(pagoId);
         validarPagoPendienteDeTransferencia(pago);
 
-        ComprobanteTransferencia comprobante = comprobantes.findByPagoId(pagoId)
-            .orElseThrow(() -> new EntityNotFoundException(
-            "Comprobante no encontrado para pago " + pagoId
-        ));
+        ComprobanteTransferencia comprobante =
+                comprobantes
+                        .findByPagoId(pagoId)
+                        .orElseThrow(
+                                () ->
+                                        new EntityNotFoundException(
+                                                "Comprobante no encontrado para pago " + pagoId));
         comprobante.setVerificado(true);
         comprobante.setVerificadoUrl(urlVerificacion);
         return comprobantes.save(comprobante);
@@ -106,10 +106,13 @@ public class PagoService {
         validarEstado(pago, EstadoPago.PENDIENTE, "Solo se puede confirmar un pago pendiente");
 
         if (pago.getMetodo() == MetodoPago.TRANSFERENCIA) {
-            ComprobanteTransferencia comprobante = comprobantes.findByPagoId(pagoId)
-                .orElseThrow(() -> new IllegalStateException(
-                "Debe registrarse un comprobante antes de confirmar la transferencia"
-            ));
+            ComprobanteTransferencia comprobante =
+                    comprobantes
+                            .findByPagoId(pagoId)
+                            .orElseThrow(
+                                    () ->
+                                            new IllegalStateException(
+                                                    "Debe registrarse un comprobante antes de confirmar la transferencia"));
             if (!comprobante.isVerificado()) {
                 throw new IllegalStateException("El comprobante aún no ha sido verificado");
             }
@@ -137,10 +140,9 @@ public class PagoService {
         if (pago.getMetodo() == MetodoPago.SALDO) {
             usuarios.buscar(pago.getUsuarioId());
             usuarios.abonar(
-                pago.getUsuarioId(),
-                pago.getMontoTotal(),
-                "Reembolso del pedido " + pago.getPedidoId()
-            );
+                    pago.getUsuarioId(),
+                    pago.getMontoTotal(),
+                    "Reembolso del pedido " + pago.getPedidoId());
         }
 
         pago.setEstado(EstadoPago.REEMBOLSADO);
@@ -150,15 +152,16 @@ public class PagoService {
     @Transactional(readOnly = true)
     public Pago buscar(Long id) {
         return pagos.findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado: " + id));
     }
 
     @Transactional(readOnly = true)
     public Pago buscarPorPedido(String pedidoId) {
         return pagos.findByPedidoId(pedidoId)
-            .orElseThrow(() -> new EntityNotFoundException(
-            "Pago no encontrado para pedido " + pedidoId
-        ));
+                .orElseThrow(
+                        () ->
+                                new EntityNotFoundException(
+                                        "Pago no encontrado para pedido " + pedidoId));
     }
 
     @Transactional(readOnly = true)
@@ -169,8 +172,7 @@ public class PagoService {
     private void validarPagoPendienteDeTransferencia(Pago pago) {
         if (pago.getMetodo() != MetodoPago.TRANSFERENCIA) {
             throw new IllegalStateException(
-                "El comprobante solo se admite para pagos por transferencia"
-            );
+                    "El comprobante solo se admite para pagos por transferencia");
         }
         validarEstado(pago, EstadoPago.PENDIENTE, "El pago ya no está pendiente");
     }

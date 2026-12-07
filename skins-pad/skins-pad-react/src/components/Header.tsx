@@ -30,7 +30,11 @@ export default function Header() {
     const elemento = cabecera.current;
     if (!elemento) return;
     const estilos = document.documentElement.style;
-    const medir = () => estilos.setProperty("--alto-cabecera", `${Math.ceil(elemento.getBoundingClientRect().height)}px`);
+    const medir = () =>
+      estilos.setProperty(
+        "--alto-cabecera",
+        `${Math.ceil(elemento.getBoundingClientRect().height)}px`,
+      );
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(elemento);
@@ -61,7 +65,10 @@ export default function Header() {
       </a>
       <nav className="navbar navbar-expand-lg" aria-label="Menú principal">
         <div className="container">
-          <Link className="navbar-brand d-flex align-items-center gap-2" to={usuario?.rol === "admin" ? "/admin/panel" : "/"}>
+          <Link
+            className="navbar-brand d-flex align-items-center gap-2"
+            to={usuario?.rol === "admin" ? "/admin/panel" : "/"}
+          >
             <img src="/img/logo.svg" alt="" width={32} height={32} />
             Skins PAD
           </Link>
@@ -75,34 +82,61 @@ export default function Header() {
           >
             <span className="navbar-toggler-icon"></span>
           </button>
-          <div className={`collapse navbar-collapse${menuAbierto ? " show" : ""}`} id="menu-principal">
-            {usuario?.rol === "admin" ? <ul className="navbar-nav me-auto"><li className="nav-item"><NavLink className={claseLink} to="/admin/panel">Panel de administrador</NavLink></li><li className="nav-item"><NavLink className={claseLink} to="/admin/soporte">Soporte y reportes</NavLink></li></ul> : <ul className="navbar-nav me-auto">
-              <li className="nav-item">
-                <NavLink className={claseLink} to="/catalogo">
-                  Catálogo
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className={claseLink} to="/cliente/inventario">
-                  Vender
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className={claseLink} to="/contacto">
-                  Contacto y ayuda
-                </NavLink>
-              </li>
-            </ul>}
+          <div
+            className={`collapse navbar-collapse${menuAbierto ? " show" : ""}`}
+            id="menu-principal"
+          >
+            {usuario?.rol === "admin" ? (
+              <ul className="navbar-nav me-auto">
+                <li className="nav-item">
+                  <NavLink className={claseLink} to="/admin/panel">
+                    Panel de administrador
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className={claseLink} to="/admin/soporte">
+                    Soporte y reportes
+                  </NavLink>
+                </li>
+              </ul>
+            ) : (
+              <ul className="navbar-nav me-auto">
+                <li className="nav-item">
+                  <NavLink className={claseLink} to="/catalogo">
+                    Catálogo
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className={claseLink} to="/cliente/inventario">
+                    Vender
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className={claseLink} to="/contacto">
+                    Contacto y ayuda
+                  </NavLink>
+                </li>
+              </ul>
+            )}
             <ul className="navbar-nav align-items-lg-center">
-              {usuario&&<li className="nav-item"><AvisosSoporte/></li>}
-              {usuario?.rol !== "admin" && <li className="nav-item">
-                <NavLink className={claseLink} to="/cliente/carrito">
-                  Carrito{" "}
-                  <span className="badge text-bg-warning" aria-label={`${cantidadTotal} ítems en el carrito`}>
-                    {cantidadTotal}
-                  </span>
-                </NavLink>
-              </li>}
+              {usuario && (
+                <li className="nav-item">
+                  <AvisosSoporte />
+                </li>
+              )}
+              {usuario?.rol !== "admin" && (
+                <li className="nav-item">
+                  <NavLink className={claseLink} to="/cliente/carrito">
+                    Carrito{" "}
+                    <span
+                      className="badge text-bg-warning"
+                      aria-label={`${cantidadTotal} ítems en el carrito`}
+                    >
+                      {cantidadTotal}
+                    </span>
+                  </NavLink>
+                </li>
+              )}
               <li className="nav-item dropdown">
                 <button
                   type="button"
@@ -113,17 +147,25 @@ export default function Header() {
                 >
                   {usuario ? usuario.usuario : "Mi cuenta"}
                 </button>
-                <ul id="menu-cuenta" className={`dropdown-menu dropdown-menu-end${cuentaAbierta ? " show" : ""}`}>
+                <ul
+                  id="menu-cuenta"
+                  className={`dropdown-menu dropdown-menu-end${cuentaAbierta ? " show" : ""}`}
+                >
                   {usuario ? (
                     <>
-                      {usuario.rol !== "admin" && ENLACES_CUENTA_CLIENTE.map(({ a, texto, emoji }) => (
-                        <li key={a}>
-                          <Link className="dropdown-item cuenta-opcion" to={a} onClick={() => setCuentaAbierta(false)}>
-                            <span aria-hidden="true">{emoji}</span>
-                            <span>{texto}</span>
-                          </Link>
-                        </li>
-                      ))}
+                      {usuario.rol !== "admin" &&
+                        ENLACES_CUENTA_CLIENTE.map(({ a, texto, emoji }) => (
+                          <li key={a}>
+                            <Link
+                              className="dropdown-item cuenta-opcion"
+                              to={a}
+                              onClick={() => setCuentaAbierta(false)}
+                            >
+                              <span aria-hidden="true">{emoji}</span>
+                              <span>{texto}</span>
+                            </Link>
+                          </li>
+                        ))}
                       {usuario.rol === "admin" && (
                         <li>
                           <Link className="dropdown-item" to="/admin/panel">
@@ -135,7 +177,11 @@ export default function Header() {
                         <hr className="dropdown-divider" />
                       </li>
                       <li>
-                        <button type="button" className="dropdown-item cuenta-opcion text-danger-emphasis" onClick={cerrarSesion}>
+                        <button
+                          type="button"
+                          className="dropdown-item cuenta-opcion text-danger-emphasis"
+                          onClick={cerrarSesion}
+                        >
                           <span aria-hidden="true">🚪</span>
                           <span>Cerrar sesión</span>
                         </button>

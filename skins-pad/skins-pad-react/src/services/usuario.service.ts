@@ -5,7 +5,10 @@ import type { Usuario } from "../types";
 export const usuarioService = {
   async listar(admin: boolean, signal?: AbortSignal) {
     const usuarios = await solicitar<UsuarioAPI[]>(
-      admin ? "/usuarios" : "/usuarios/publicos", "GET", undefined, signal,
+      admin ? "/usuarios" : "/usuarios/publicos",
+      "GET",
+      undefined,
+      signal,
     );
     return usuarios.map(usuarioUI);
   },

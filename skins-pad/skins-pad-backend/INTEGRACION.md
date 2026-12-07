@@ -1,6 +1,6 @@
 # Skins PAD integrado
 
-React consulta el gateway en el puerto 8090. Usuario usa el 8087, inventario el 8082, catálogo el 8081, carrito el 8083, pago el 8084, calificación el 8089, ticket el 8085 y reporte el 8086.
+React consulta el gateway en el puerto 8090. Usuario usa el 8087, inventario el 8092, catálogo el 8081, carrito el 8083, pago el 8084, calificación el 8089, ticket el 8085 y reporte el 8086.
 
 ## Probar en Windows
 

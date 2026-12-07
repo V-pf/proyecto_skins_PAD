@@ -16,25 +16,45 @@ import org.springframework.transaction.support.TransactionTemplate;
 class InventarioHistoricoSeed {
     @Bean
     @Order(20)
-    CommandLineRunner cargarInventariosHistoricos(ItemInventarioRepository items, TransactionTemplate transaccion) {
-        return args -> transaccion.executeWithoutResult(estado -> {
-            var existentes = items.findByAssetIdStartingWith(DatosHistoricos.PREFIJO_ITEM).stream()
-                .map(ItemInventario::getAssetId).collect(Collectors.toSet());
-            for (var publicacion : DatosHistoricos.PUBLICACIONES) {
-                if (existentes.add(publicacion.assetId())) {
-                    items.save(item(publicacion.assetId(), publicacion.propietario(), publicacion.skin(),
-                        publicacion.custodia()));
-                }
-            }
-            for (var libre : DatosHistoricos.ITEMS_LIBRES) {
-                if (existentes.add(libre.assetId())) {
-                    items.save(item(libre.assetId(), libre.propietario(), libre.skin(), null));
-                }
-            }
-        });
+    CommandLineRunner cargarInventariosHistoricos(
+            ItemInventarioRepository items, TransactionTemplate transaccion) {
+        return args ->
+                transaccion.executeWithoutResult(
+                        estado -> {
+                            var existentes =
+                                    items
+                                            .findByAssetIdStartingWith(DatosHistoricos.PREFIJO_ITEM)
+                                            .stream()
+                                            .map(ItemInventario::getAssetId)
+                                            .collect(Collectors.toSet());
+                            for (var publicacion : DatosHistoricos.PUBLICACIONES) {
+                                if (existentes.add(publicacion.assetId())) {
+                                    items.save(
+                                            item(
+                                                    publicacion.assetId(),
+                                                    publicacion.propietario(),
+                                                    publicacion.skin(),
+                                                    publicacion.custodia()));
+                                }
+                            }
+                            for (var libre : DatosHistoricos.ITEMS_LIBRES) {
+                                if (existentes.add(libre.assetId())) {
+                                    items.save(
+                                            item(
+                                                    libre.assetId(),
+                                                    libre.propietario(),
+                                                    libre.skin(),
+                                                    null));
+                                }
+                            }
+                        });
     }
 
-    private ItemInventario item(String asset, DatosHistoricos.Cuenta cuenta, DatosHistoricos.Skin skin, String custodia) {
+    private ItemInventario item(
+            String asset,
+            DatosHistoricos.Cuenta cuenta,
+            DatosHistoricos.Skin skin,
+            String custodia) {
         var item = new ItemInventario();
         item.setAssetId(asset);
         item.setUsuarioId(cuenta.id());

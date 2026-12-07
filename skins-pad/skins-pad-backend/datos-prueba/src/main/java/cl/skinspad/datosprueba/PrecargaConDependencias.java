@@ -18,7 +18,10 @@ public abstract class PrecargaConDependencias {
         try {
             lista = cargarDatos();
         } catch (RuntimeException e) {
-            if (!avisado) log.warn("Precarga histórica pendiente. Se reintentará al estar disponibles sus dependencias.", e);
+            if (!avisado)
+                log.warn(
+                        "Precarga histórica pendiente. Se reintentará al estar disponibles sus dependencias.",
+                        e);
             avisado = true;
         }
     }

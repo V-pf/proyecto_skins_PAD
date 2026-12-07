@@ -15,15 +15,18 @@ public class ImagenProducto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "producto_id", nullable = false)
     @JsonIgnore
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Producto producto;
+
     @NotBlank
     @Column(nullable = false, columnDefinition = "TEXT")
     private String urlImagen;
+
     @Column(nullable = false)
     private boolean esPrincipal = false;
 }

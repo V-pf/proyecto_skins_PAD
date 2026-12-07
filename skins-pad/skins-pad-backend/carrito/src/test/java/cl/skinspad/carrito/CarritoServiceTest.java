@@ -24,14 +24,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CarritoServiceTest {
 
-    @Mock
-    private CarritoRepository carritos;
+    @Mock private CarritoRepository carritos;
 
-    @Mock
-    private CatalogoClient catalogo;
+    @Mock private CatalogoClient catalogo;
 
-    @InjectMocks
-    private CarritoService service;
+    @InjectMocks private CarritoService service;
 
     private Carrito carrito;
 
@@ -46,9 +43,8 @@ class CarritoServiceTest {
 
     @Test
     void permiteAgregarUnProductoDesdeElServicio() {
-        when(catalogo.buscarProducto(7L)).thenReturn(
-            new ProductoRemoto(7L, "Skin", BigDecimal.TEN, "ACTIVO")
-        );
+        when(catalogo.buscarProducto(7L))
+                .thenReturn(new ProductoRemoto(7L, "Skin", BigDecimal.TEN, "ACTIVO"));
         when(carritos.save(carrito)).thenReturn(carrito);
 
         service.agregarItem(10L, 7L);
@@ -59,9 +55,8 @@ class CarritoServiceTest {
 
     @Test
     void rechazaProductoDuplicadoDesdeElServicio() {
-        when(catalogo.buscarProducto(7L)).thenReturn(
-            new ProductoRemoto(7L, "Skin", BigDecimal.TEN, "ACTIVO")
-        );
+        when(catalogo.buscarProducto(7L))
+                .thenReturn(new ProductoRemoto(7L, "Skin", BigDecimal.TEN, "ACTIVO"));
         ItemCarrito existente = new ItemCarrito();
         existente.setProductoId(7L);
         existente.setNombreItem("Skin");

@@ -6,7 +6,7 @@ interface Enlace {
 }
 
 const ADMIN: Enlace[] = [
-  {a:"/admin/soporte",texto:"Soporte y reportes"},
+  { a: "/admin/soporte", texto: "Soporte y reportes" },
   { a: "/admin/estadisticas", texto: "Estadísticas" },
   { a: "/admin/pagos", texto: "Gestión de Pagos" },
   { a: "/admin/web", texto: "Gestión web" },
@@ -33,7 +33,7 @@ export default function MenuCuenta({ activo }: { activo: string }) {
               <span key={e.texto} className="list-group-item disabled" aria-disabled="true">
                 {e.texto} <small>(próximamente)</small>
               </span>
-            )
+            ),
           )}
         </div>
       </nav>

@@ -9,12 +9,12 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 public class CorreoPendiente {
-  @Id private String referencia;
-  private String destinatario;
-  private String asunto;
+    @Id private String referencia;
+    private String destinatario;
+    private String asunto;
 
-  @Column(columnDefinition = "TEXT")
-  private String contenido;
+    @Column(columnDefinition = "TEXT")
+    private String contenido;
 
-  private boolean enviado;
+    private boolean enviado;
 }
