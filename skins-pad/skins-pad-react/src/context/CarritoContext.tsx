@@ -7,8 +7,6 @@ import { useTienda } from "./TiendaContext";
 import { calcularTotales } from "../lib/formato";
 import type { ItemCarrito, Producto } from "../types";
 
-
-
 interface Carrito {
   cargando: boolean;
   items: ItemCarrito[];
@@ -44,10 +42,7 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
     const producto = productos.find((p) => p.id === it.productoId);
     return producto ? [{ producto, cantidad: it.cantidad }] : [];
   });
-  const subtotal = lineas.reduce(
-    (suma, l) => suma + l.producto.precio * l.cantidad,
-    0,
-  );
+  const subtotal = lineas.reduce((suma, l) => suma + l.producto.precio * l.cantidad, 0);
 
   const valor: Carrito = {
     cargando: carga.cargaInicial,
@@ -59,13 +54,18 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
     quitar: (productoId) => cambiar((id) => carritoService.quitar(id, productoId)),
 
     vaciar: () => cambiar(carritoService.vaciar),
-    enCarrito: (productoId) =>
-      items.find((i) => i.productoId === productoId)?.cantidad ?? 0,
+    enCarrito: (productoId) => items.find((i) => i.productoId === productoId)?.cantidad ?? 0,
   };
 
   return (
     <Ctx.Provider value={valor}>
-      {carga.error && <div className="container py-4"><p role="alert">{carga.error} <button onClick={() => void carga.recargar()}>Reintentar</button></p></div>}
+      {carga.error && (
+        <div className="container py-4">
+          <p role="alert">
+            {carga.error} <button onClick={() => void carga.recargar()}>Reintentar</button>
+          </p>
+        </div>
+      )}
       {children}
     </Ctx.Provider>
   );
@@ -73,7 +73,6 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
 
 export function useCarrito(): Carrito {
   const ctx = useContext(Ctx);
-  if (!ctx)
-    throw new Error("useCarrito debe usarse dentro de <CarritoProvider>");
+  if (!ctx) throw new Error("useCarrito debe usarse dentro de <CarritoProvider>");
   return ctx;
 }

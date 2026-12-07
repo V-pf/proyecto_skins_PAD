@@ -9,6 +9,5 @@ import java.util.UUID;
 
 public record RecargaTarjetaRequest(
         @NotNull @DecimalMin("1") @DecimalMax("50000000") @Digits(integer = 8, fraction = 0)
-        BigDecimal monto,
-        @NotNull UUID solicitudId) {
-}
+                BigDecimal monto,
+        @NotNull UUID solicitudId) {}

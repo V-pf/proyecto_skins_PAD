@@ -2,25 +2,93 @@ import type { Desgaste, EstadoPublicacion, Grado, Producto, Tipo } from "../type
 
 export const TIPOS: { valor: Tipo; etiqueta: string; descripcion: string }[] = [
   { valor: "escopeta", etiqueta: "Escopetas", descripcion: "Armas de corto alcance." },
-  { valor: "ametralladora", etiqueta: "Ametralladoras", descripcion: "Armas de fuego de alta capacidad." },
-  { valor: "rifle", etiqueta: "Rifles", descripcion: "Armas de fuego automáticas de media distancia." },
-  { valor: "francotirador", etiqueta: "Francotiradores", descripcion: "Rifles de largo alcance con mira telescópica." },
-  { valor: "pistola", etiqueta: "Pistolas", descripcion: "Armas secundarias, desde las básicas hasta las más codiciadas." },
-  { valor: "subfusil", etiqueta: "Subfusiles", descripcion: "Armas ligeras de corto alcance y alta cadencia." },
-  { valor: "cuchillo", etiqueta: "Cuchillos", descripcion: "Skins ★ para el arma cuerpo a cuerpo." },
+  {
+    valor: "ametralladora",
+    etiqueta: "Ametralladoras",
+    descripcion: "Armas de fuego de alta capacidad.",
+  },
+  {
+    valor: "rifle",
+    etiqueta: "Rifles",
+    descripcion: "Armas de fuego automáticas de media distancia.",
+  },
+  {
+    valor: "francotirador",
+    etiqueta: "Francotiradores",
+    descripcion: "Rifles de largo alcance con mira telescópica.",
+  },
+  {
+    valor: "pistola",
+    etiqueta: "Pistolas",
+    descripcion: "Armas secundarias, desde las básicas hasta las más codiciadas.",
+  },
+  {
+    valor: "subfusil",
+    etiqueta: "Subfusiles",
+    descripcion: "Armas ligeras de corto alcance y alta cadencia.",
+  },
+  {
+    valor: "cuchillo",
+    etiqueta: "Cuchillos",
+    descripcion: "Skins ★ para el arma cuerpo a cuerpo.",
+  },
   { valor: "guantes", etiqueta: "Guantes", descripcion: "Skins ★ para las manos del personaje." },
-  { valor: "sticker", etiqueta: "Stickers", descripcion: "Adhesivos que se aplican sobre las armas." },
+  {
+    valor: "sticker",
+    etiqueta: "Stickers",
+    descripcion: "Adhesivos que se aplican sobre las armas.",
+  },
 ];
 
 export const GRADOS: { valor: Grado; etiqueta: string; insignia: string; descripcion: string }[] = [
-  { valor: "consumidor", etiqueta: "Grado consumidor", insignia: "Consumidor", descripcion: "El grado más común y de menor valor." },
-  { valor: "industrial", etiqueta: "Grado industrial", insignia: "Industrial", descripcion: "Muy comunes, con acabados sencillos." },
-  { valor: "militar", etiqueta: "Grado militar", insignia: "Militar", descripcion: "Frecuentes y de precio accesible." },
-  { valor: "restringido", etiqueta: "Restringido", insignia: "Restringido", descripcion: "Menos comunes, con diseños más elaborados." },
-  { valor: "clasificado", etiqueta: "Clasificado", insignia: "Clasificado", descripcion: "Raros y muy buscados por los coleccionistas." },
-  { valor: "encubierto", etiqueta: "Encubierto", insignia: "Encubierto", descripcion: "El nivel más alto de las armas normales. Son escasas y caras." },
-  { valor: "contrabando", etiqueta: "Contrabando", insignia: "Contrabando", descripcion: "Retirados de circulación: extremadamente raros." },
-  { valor: "especial", etiqueta: "Especial ★", insignia: "Especial ★", descripcion: "Cuchillos y guantes: los ítems más exclusivos del juego." },
+  {
+    valor: "consumidor",
+    etiqueta: "Grado consumidor",
+    insignia: "Consumidor",
+    descripcion: "El grado más común y de menor valor.",
+  },
+  {
+    valor: "industrial",
+    etiqueta: "Grado industrial",
+    insignia: "Industrial",
+    descripcion: "Muy comunes, con acabados sencillos.",
+  },
+  {
+    valor: "militar",
+    etiqueta: "Grado militar",
+    insignia: "Militar",
+    descripcion: "Frecuentes y de precio accesible.",
+  },
+  {
+    valor: "restringido",
+    etiqueta: "Restringido",
+    insignia: "Restringido",
+    descripcion: "Menos comunes, con diseños más elaborados.",
+  },
+  {
+    valor: "clasificado",
+    etiqueta: "Clasificado",
+    insignia: "Clasificado",
+    descripcion: "Raros y muy buscados por los coleccionistas.",
+  },
+  {
+    valor: "encubierto",
+    etiqueta: "Encubierto",
+    insignia: "Encubierto",
+    descripcion: "El nivel más alto de las armas normales. Son escasas y caras.",
+  },
+  {
+    valor: "contrabando",
+    etiqueta: "Contrabando",
+    insignia: "Contrabando",
+    descripcion: "Retirados de circulación: extremadamente raros.",
+  },
+  {
+    valor: "especial",
+    etiqueta: "Especial ★",
+    insignia: "Especial ★",
+    descripcion: "Cuchillos y guantes: los ítems más exclusivos del juego.",
+  },
 ];
 
 export const DESGASTES: Record<Desgaste, { nombre: string; rango: string }> = {
@@ -58,21 +126,27 @@ export function subtituloProducto(p: Producto): string {
   return p.float === null ? d : `${d}, float ${p.float.toFixed(4).replace(".", ",")}`;
 }
 
-export function esPublicacionTrasladada({ estado, motivoRechazo }: Pick<Producto, "estado" | "motivoRechazo">): boolean {
-  return estado === "eliminada" && motivoRechazo?.trim() === "Trasladada al inventario del vendedor.";
+export function esPublicacionTrasladada({
+  estado,
+  motivoRechazo,
+}: Pick<Producto, "estado" | "motivoRechazo">): boolean {
+  return (
+    estado === "eliminada" && motivoRechazo?.trim() === "Trasladada al inventario del vendedor."
+  );
 }
 
 export function descripcionPublicacionVisible(descripcion?: string): string {
   const texto = descripcion?.trim() ?? "";
-  const marcaDePrueba = /(?:^|\b)(?:publicaci[oó]n|skin|[íi]tem)\s+(?:simulad[ao]|de\s+(?:prueba|demostraci[oó]n|ejemplo))\b/i;
+  const marcaDePrueba =
+    /(?:^|\b)(?:publicaci[oó]n|skin|[íi]tem)\s+(?:simulad[ao]|de\s+(?:prueba|demostraci[oó]n|ejemplo))\b/i;
   return marcaDePrueba.test(texto) ? "" : texto;
 }
 
 export const ESTADO_PUBLICACION: Record<EstadoPublicacion, { texto: string; clase: string }> = {
   activa: { texto: "Publicada", clase: "text-bg-success" },
   pendiente: { texto: "Pendiente", clase: "text-bg-warning" },
-  inactiva: {texto:"Reservada",clase:"text-bg-secondary"},
-  vendida: {texto:"Vendida",clase:"text-bg-secondary"},
-  eliminada: {texto:"Retirada",clase:"text-bg-secondary"},
+  inactiva: { texto: "Reservada", clase: "text-bg-secondary" },
+  vendida: { texto: "Vendida", clase: "text-bg-secondary" },
+  eliminada: { texto: "Retirada", clase: "text-bg-secondary" },
   rechazada: { texto: "Rechazada", clase: "text-bg-danger" },
 };

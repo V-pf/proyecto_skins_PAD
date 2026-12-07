@@ -23,18 +23,23 @@ public class MigracionColumnasProducto implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        Set<String> columnas = jdbc.query("SELECT * FROM productos WHERE 1 = 0", resultado -> {
-            var metadatos = resultado.getMetaData();
-            Set<String> nombres = new HashSet<>();
-            for (int i = 1; i <= metadatos.getColumnCount(); i++) {
-                nombres.add(metadatos.getColumnName(i).toLowerCase(Locale.ROOT));
-            }
-            return nombres;
-        });
+        Set<String> columnas =
+                jdbc.query(
+                        "SELECT * FROM productos WHERE 1 = 0",
+                        resultado -> {
+                            var metadatos = resultado.getMetaData();
+                            Set<String> nombres = new HashSet<>();
+                            for (int i = 1; i <= metadatos.getColumnCount(); i++) {
+                                nombres.add(metadatos.getColumnName(i).toLowerCase(Locale.ROOT));
+                            }
+                            return nombres;
+                        });
 
         if (columnas.contains("retirada_para_inventario")) {
-            // La referencia conserva la reserva y el estado determina si el anuncio vuelve al catálogo.
-            jdbc.update("""
+            // La referencia conserva la reserva y el estado determina si el anuncio vuelve al
+            // catálogo.
+            jdbc.update(
+                    """
                 UPDATE productos SET estado = 'ELIMINADO'
                 WHERE retirada_para_inventario = TRUE
                   AND reserva_pago IS NOT NULL AND estado = 'INACTIVO'
@@ -48,10 +53,13 @@ public class MigracionColumnasProducto implements ApplicationRunner {
         }
 
         if (columnas.contains("motivo_rechazo")) {
-            jdbc.update("UPDATE productos SET motivo_rechazo = ? WHERE motivo_rechazo = ?",
-                    "El ítem ya no está disponible en el inventario.", "El ítem dejó de estar disponible en Steam.");
+            jdbc.update(
+                    "UPDATE productos SET motivo_rechazo = ? WHERE motivo_rechazo = ?",
+                    "El ítem ya no está disponible en el inventario.",
+                    "El ítem dejó de estar disponible en Steam.");
         }
-        jdbc.update("""
+        jdbc.update(
+                """
             DELETE FROM imagenes_producto
             WHERE LOWER(url_imagen) LIKE 'https://community.fastly.steamstatic.com/economy/image/%'
             """);

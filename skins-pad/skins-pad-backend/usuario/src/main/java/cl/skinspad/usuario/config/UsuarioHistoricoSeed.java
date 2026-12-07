@@ -20,32 +20,77 @@ import org.springframework.transaction.support.TransactionTemplate;
 class UsuarioHistoricoSeed {
     @Bean
     @Order(20)
-    CommandLineRunner cargarCuentasHistoricas(UsuarioRepository usuarios, UsuarioService servicio,
-            PasswordEncoder encoder, TransactionTemplate transaccion) {
-        return args -> transaccion.executeWithoutResult(estado -> {
-            for (var cuenta : DatosHistoricos.CUENTAS) {
-                if (usuarios.existsById(cuenta.id())) continue;
-                var usuario = new Usuario();
-                usuario.setId(cuenta.id());
-                usuario.setNombre(cuenta.nombre());
-                usuario.setUsername(cuenta.usuario());
-                usuario.setEmail(cuenta.correo());
-                usuario.setPasswordHash(encoder.encode(DatosHistoricos.CLAVE_PRUEBA));
-                usuario.setFechaNacimiento(LocalDate.of(1999, 1, 15));
-                usuario.setLinkSteam("https://steamcommunity.com/id/" + cuenta.usuario());
-                usuarios.saveAndFlush(usuario);
-                mover(servicio, cuenta, "ABONO-HIST-INICIAL", 2_000_000, 225, "ABONO");
-            }
-            mover(servicio, DatosHistoricos.DIEGO, "RETIRO-HIST-1", 25000, 87, "RETIRO");
-            mover(servicio, DatosHistoricos.DIEGO, "RETIRO-HIST-2", 45000, 24, "RETIRO");
-            mover(servicio, DatosHistoricos.VALENTINA, "RETIRO-HIST-3", 18000, 51, "RETIRO");
-            mover(servicio, DatosHistoricos.CAMILA, "RETIRO-HIST-4", 10000, 8, "RETIRO");
-        });
+    CommandLineRunner cargarCuentasHistoricas(
+            UsuarioRepository usuarios,
+            UsuarioService servicio,
+            PasswordEncoder encoder,
+            TransactionTemplate transaccion) {
+        return args ->
+                transaccion.executeWithoutResult(
+                        estado -> {
+                            for (var cuenta : DatosHistoricos.CUENTAS) {
+                                if (usuarios.existsById(cuenta.id())) continue;
+                                var usuario = new Usuario();
+                                usuario.setId(cuenta.id());
+                                usuario.setNombre(cuenta.nombre());
+                                usuario.setUsername(cuenta.usuario());
+                                usuario.setEmail(cuenta.correo());
+                                usuario.setPasswordHash(
+                                        encoder.encode(DatosHistoricos.CLAVE_PRUEBA));
+                                usuario.setFechaNacimiento(LocalDate.of(1999, 1, 15));
+                                usuario.setLinkSteam(
+                                        "https://steamcommunity.com/id/" + cuenta.usuario());
+                                usuarios.saveAndFlush(usuario);
+                                mover(
+                                        servicio,
+                                        cuenta,
+                                        "ABONO-HIST-INICIAL",
+                                        2_000_000,
+                                        225,
+                                        "ABONO");
+                            }
+                            mover(
+                                    servicio,
+                                    DatosHistoricos.DIEGO,
+                                    "RETIRO-HIST-1",
+                                    25000,
+                                    87,
+                                    "RETIRO");
+                            mover(
+                                    servicio,
+                                    DatosHistoricos.DIEGO,
+                                    "RETIRO-HIST-2",
+                                    45000,
+                                    24,
+                                    "RETIRO");
+                            mover(
+                                    servicio,
+                                    DatosHistoricos.VALENTINA,
+                                    "RETIRO-HIST-3",
+                                    18000,
+                                    51,
+                                    "RETIRO");
+                            mover(
+                                    servicio,
+                                    DatosHistoricos.CAMILA,
+                                    "RETIRO-HIST-4",
+                                    10000,
+                                    8,
+                                    "RETIRO");
+                        });
     }
 
-    private void mover(UsuarioService servicio, DatosHistoricos.Cuenta cuenta, String referencia, int monto,
-            int dias, String tipo) {
+    private void mover(
+            UsuarioService servicio,
+            DatosHistoricos.Cuenta cuenta,
+            String referencia,
+            int monto,
+            int dias,
+            String tipo) {
         var fecha = LocalDate.now(DatosHistoricos.ZONA).minusDays(dias).atTime(12, 0);
-        servicio.mover(cuenta.id(), new MovimientoSaldoRequest(BigDecimal.valueOf(monto), referencia, fecha), tipo);
+        servicio.mover(
+                cuenta.id(),
+                new MovimientoSaldoRequest(BigDecimal.valueOf(monto), referencia, fecha),
+                tipo);
     }
 }

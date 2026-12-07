@@ -10,13 +10,23 @@ import EstadoBadge from "../components/soporte/EstadoBadge";
 import { CargaCaso, fechaCaso } from "../components/soporte/ElementosSoporte";
 import { useTienda } from "../context/TiendaContext";
 import { useCarga } from "../hooks/useCarga";
-import { DESGASTES, ESTADO_PUBLICACION, descripcionPublicacionVisible, etiquetaTipo, imagenDe, infoGrado } from "../lib/catalogos";
+import {
+  DESGASTES,
+  ESTADO_PUBLICACION,
+  descripcionPublicacionVisible,
+  etiquetaTipo,
+  imagenDe,
+  infoGrado,
+} from "../lib/catalogos";
 import { formatoCLP, formatoFloat } from "../lib/formato";
 import { useFormulario } from "../lib/useFormulario";
 import type { Errores } from "../lib/useFormulario";
 import { largo, seleccion } from "../lib/validaciones";
 import { soporte, textoEnum } from "../services/soporte.service";
-import type { PaginaReportesPublicacion, ResumenPublicacionReportada } from "../services/soporte.service";
+import type {
+  PaginaReportesPublicacion,
+  ResumenPublicacionReportada,
+} from "../services/soporte.service";
 import type { Producto } from "../types";
 
 interface RechazoForm {
@@ -59,7 +69,7 @@ function DetalleRevision({ producto, categoria }: { producto: Producto; categori
   );
   const reportes = useCarga(cargar, PAGINA_VACIA);
   const imagenes = producto.imagenes ?? [];
-  const principal = imagenes.find(imagen => imagen.esPrincipal) ?? imagenes[0];
+  const principal = imagenes.find((imagen) => imagen.esPrincipal) ?? imagenes[0];
   const estado = ESTADO_PUBLICACION[producto.estado];
   const descripcion = descripcionPublicacionVisible(producto.descripcion);
   const atributos = [
@@ -84,10 +94,19 @@ function DetalleRevision({ producto, categoria }: { producto: Producto; categori
       />
       {imagenes.length > 1 && (
         <div className="d-flex flex-wrap gap-2 mb-3">
-          {imagenes.filter(imagen => imagen !== principal).map(imagen => (
-            <img key={imagen.id} src={imagen.urlImagen} alt={producto.nombre}
-              className="object-fit-contain rounded" width={96} height={64} loading="lazy" />
-          ))}
+          {imagenes
+            .filter((imagen) => imagen !== principal)
+            .map((imagen) => (
+              <img
+                key={imagen.id}
+                src={imagen.urlImagen}
+                alt={producto.nombre}
+                className="object-fit-contain rounded"
+                width={96}
+                height={64}
+                loading="lazy"
+              />
+            ))}
         </div>
       )}
       <h3 className="h5">{producto.nombre}</h3>
@@ -96,16 +115,20 @@ function DetalleRevision({ producto, categoria }: { producto: Producto; categori
         {textoModeracion(producto)}
       </p>
       <dl className="row g-2">
-        {atributos.filter(([, valor]) => valor).map(([etiqueta, valor]) => (
-          <div key={etiqueta} className="col-6">
-            <dt className="small text-body-secondary">{etiqueta}</dt>
-            <dd className="mb-0 text-break">{valor}</dd>
-          </div>
-        ))}
+        {atributos
+          .filter(([, valor]) => valor)
+          .map(([etiqueta, valor]) => (
+            <div key={etiqueta} className="col-6">
+              <dt className="small text-body-secondary">{etiqueta}</dt>
+              <dd className="mb-0 text-break">{valor}</dd>
+            </div>
+          ))}
       </dl>
       {descripcion && <p className="text-break">{descripcion}</p>}
       {producto.revisionApta === false && producto.motivoRechazo && (
-        <p className="text-break"><strong>Motivo del retiro</strong> {producto.motivoRechazo}</p>
+        <p className="text-break">
+          <strong>Motivo del retiro</strong> {producto.motivoRechazo}
+        </p>
       )}
       <section className="border-top pt-3">
         <h3 className="h6">Reportes de la publicación</h3>
@@ -114,25 +137,35 @@ function DetalleRevision({ producto, categoria }: { producto: Producto; categori
           <p className="small mb-0">Sin reportes registrados.</p>
         )}
         <ul className="list-unstyled mb-0">
-          {reportes.datos.reportes.map(reporte => (
+          {reportes.datos.reportes.map((reporte) => (
             <li className="border-bottom py-2" key={reporte.id}>
               <div className="d-flex align-items-center justify-content-between gap-2">
                 <Link to={`/admin/soporte/reportes/${reporte.id}`}>Reporte #{reporte.id}</Link>
                 <EstadoBadge estado={reporte.estado} />
               </div>
-              <p className="small mb-0">{textoEnum(reporte.motivo)} · {fechaCaso(reporte.creada)}</p>
+              <p className="small mb-0">
+                {textoEnum(reporte.motivo)} · {fechaCaso(reporte.creada)}
+              </p>
               {reporte.resolucion && <p className="small mb-0 text-break">{reporte.resolucion}</p>}
             </li>
           ))}
         </ul>
         {(pagina > 0 || reportes.datos.tieneMas) && (
           <div className="d-flex justify-content-between gap-2 mt-3">
-            <button type="button" className="btn btn-sm btn-outline-light"
-              onClick={() => setPagina(pagina - 1)} disabled={pagina === 0 || reportes.cargando}>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-light"
+              onClick={() => setPagina(pagina - 1)}
+              disabled={pagina === 0 || reportes.cargando}
+            >
               Anterior
             </button>
-            <button type="button" className="btn btn-sm btn-outline-light"
-              onClick={() => setPagina(pagina + 1)} disabled={!reportes.datos.tieneMas || reportes.cargando}>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-light"
+              onClick={() => setPagina(pagina + 1)}
+              disabled={!reportes.datos.tieneMas || reportes.cargando}
+            >
               Siguiente
             </button>
           </div>
@@ -149,7 +182,7 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
   const resumenReportes = useCarga(soporte.publicacionesReportadas, SIN_REPORTES);
   const [objetivoId, setObjetivoId] = useState<number | null>(null);
   const [detalleId, setDetalleId] = useState<number | null>(null);
-  const [filtro,setFiltro]=useState("");
+  const [filtro, setFiltro] = useState("");
   const [aviso, setAviso] = useState("");
 
   const form = useFormulario<RechazoForm>(
@@ -163,15 +196,19 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
 
   const objetivo = productos.find((p) => p.id === objetivoId) ?? null;
   const detalle = productos.find((p) => p.id === detalleId) ?? null;
-  const reportesPorPublicacion = new Map(resumenReportes.datos.map(resumen => [resumen.objetivoId, resumen]));
+  const reportesPorPublicacion = new Map(
+    resumenReportes.datos.map((resumen) => [resumen.objetivoId, resumen]),
+  );
   const sinRevisar = productos.filter(requiereRevision).length;
 
   function marcarApta(p: Producto) {
     void ejecutar(async () => {
       await actualizarProducto(p.id, { estado: "activa" });
-      setAviso(p.estado === "activa"
-        ? `«${p.nombre}» quedó marcada como apta.`
-        : `«${p.nombre}» quedó marcada como apta. El vendedor puede volver a publicarla desde su inventario.`);
+      setAviso(
+        p.estado === "activa"
+          ? `«${p.nombre}» quedó marcada como apta.`
+          : `«${p.nombre}» quedó marcada como apta. El vendedor puede volver a publicarla desde su inventario.`,
+      );
     });
   }
 
@@ -198,8 +235,13 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
         <button
           type="button"
           className="btn btn-sm btn-outline-light"
-          disabled={ocupado || !(requiereRevision(p) ||
-            (p.revisionApta === false && (p.estado === "rechazada" || p.estado === "eliminada")))}
+          disabled={
+            ocupado ||
+            !(
+              requiereRevision(p) ||
+              (p.revisionApta === false && (p.estado === "rechazada" || p.estado === "eliminada"))
+            )
+          }
           onClick={() => marcarApta(p)}
         >
           Marcar apta
@@ -224,13 +266,15 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
   if (cargando.productos) return <p className="container py-4">Cargando catálogo…</p>;
   return (
     <div className={integrado ? "" : "container py-4"}>
-      {!integrado && <Migas
-        items={[
-          { texto: "Inicio", a: "/" },
-          { texto: "Administración", a: "/admin/panel" },
-          { texto: "Publicaciones" },
-        ]}
-      />}
+      {!integrado && (
+        <Migas
+          items={[
+            { texto: "Inicio", a: "/" },
+            { texto: "Administración", a: "/admin/panel" },
+            { texto: "Publicaciones" },
+          ]}
+        />
+      )}
       <Titulo className="h4 mb-4">Publicaciones</Titulo>
       <div className="row g-4">
         {!integrado && <MenuCuenta activo="/admin/publicaciones" />}
@@ -241,11 +285,18 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
             </div>
           )}
           <div className="d-flex flex-wrap align-items-center gap-3 mb-3">
-            <p role="status" className="mb-0">{sinRevisar} publicaciones activas por revisar.</p>
-            <button type="button" className="btn btn-outline-light" disabled={ocupado}
-              onClick={() => void ejecutar(async () => {
-                await Promise.all([recargar(), resumenReportes.recargar()]);
-              })}
+            <p role="status" className="mb-0">
+              {sinRevisar} publicaciones activas por revisar.
+            </p>
+            <button
+              type="button"
+              className="btn btn-outline-light"
+              disabled={ocupado}
+              onClick={() =>
+                void ejecutar(async () => {
+                  await Promise.all([recargar(), resumenReportes.recargar()]);
+                })
+              }
             >
               Actualizar publicaciones
             </button>
@@ -253,13 +304,30 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
           {resumenReportes.error && (
             <div role="alert" className="alert alert-warning">
               No se pudieron consultar los reportes.
-              <button type="button" className="btn btn-sm btn-outline-dark ms-2"
-                onClick={() => void resumenReportes.recargar()}>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-dark ms-2"
+                onClick={() => void resumenReportes.recargar()}
+              >
                 Reintentar
               </button>
             </div>
           )}
-          <label>Estado de publicación<select className="form-select mb-3" value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todos</option>{Object.entries(ESTADO_PUBLICACION).map(([k,v])=><option key={k} value={k}>{v.texto}</option>)}</select></label>
+          <label>
+            Estado de publicación
+            <select
+              className="form-select mb-3"
+              value={filtro}
+              onChange={(e) => setFiltro(e.target.value)}
+            >
+              <option value="">Todos</option>
+              {Object.entries(ESTADO_PUBLICACION).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v.texto}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="table-responsive mb-4">
             <table className="table align-middle">
               <caption>{productos.length} publicaciones en total</caption>
@@ -277,38 +345,59 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
                 </tr>
               </thead>
               <tbody>
-                {productos.filter(p=>!filtro || p.estado===filtro)
+                {productos
+                  .filter((p) => !filtro || p.estado === filtro)
                   .sort(
                     (a, b) =>
                       Number(requiereRevision(b)) - Number(requiereRevision(a)) || b.id - a.id,
                   )
-                  .map(p => {
+                  .map((p) => {
                     const conteo = reportesPorPublicacion.get(String(p.id));
                     const estado = ESTADO_PUBLICACION[p.estado];
                     return (
-                      <tr key={p.id} className={p.id === objetivoId || p.id === detalleId ? "fila-seleccionada" : undefined}>
+                      <tr
+                        key={p.id}
+                        className={
+                          p.id === objetivoId || p.id === detalleId
+                            ? "fila-seleccionada"
+                            : undefined
+                        }
+                      >
                         <td>{p.nombre}</td>
                         <td>{p.vendedor}</td>
                         <td>{formatoCLP(p.precio)}</td>
-                        <td><span className={`badge ${estado.clase}`}>{estado.texto}</span></td>
+                        <td>
+                          <span className={`badge ${estado.clase}`}>{estado.texto}</span>
+                        </td>
                         <td>{textoModeracion(p)}</td>
                         <td>
                           {conteo ? (
                             <>
-                              <span className={`badge ${conteo.pendientes > 0 ? "text-bg-warning" : "text-bg-secondary"}`}>
+                              <span
+                                className={`badge ${conteo.pendientes > 0 ? "text-bg-warning" : "text-bg-secondary"}`}
+                              >
                                 Reportada
                               </span>
                               <div className="small">
                                 {conteo.total} {conteo.total === 1 ? "reporte" : "reportes"}
-                                {conteo.pendientes > 0 && ` · ${conteo.pendientes} pendiente${conteo.pendientes === 1 ? "" : "s"}`}
+                                {conteo.pendientes > 0 &&
+                                  ` · ${conteo.pendientes} pendiente${conteo.pendientes === 1 ? "" : "s"}`}
                               </div>
                             </>
-                          ) : resumenReportes.cargaInicial ? "…" : "—"}
+                          ) : resumenReportes.cargaInicial ? (
+                            "…"
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td>
                           <div className="d-flex flex-wrap gap-2">
-                            <button type="button" className="btn btn-sm btn-outline-light"
-                              aria-label={`Ver detalle de ${p.nombre}`} onClick={() => setDetalleId(p.id)}>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-light"
+                              aria-label={`Ver detalle de ${p.nombre}`}
+                              onClick={() => setDetalleId(p.id)}
+                            >
                               Ver detalle
                             </button>
                             {accionesModeracion(p)}
@@ -332,49 +421,53 @@ export default function AdminPublicaciones({ integrado = false }: { integrado?: 
               <DetalleRevision
                 key={detalle.id}
                 producto={detalle}
-                categoria={categorias.find(categoria => categoria.id === detalle.categoriaId)?.nombre}
+                categoria={
+                  categorias.find((categoria) => categoria.id === detalle.categoriaId)?.nombre
+                }
               />
             )}
           </Modal>
 
-          <Modal abierto={objetivo !== null} titulo="Retirar publicación" onCerrar={() => setObjetivoId(null)}>
-          <form className="stat-tile" onSubmit={marcarNoApta} noValidate>
-            {objetivo && (
-              <p className="small text-body-secondary">
-                Se retirará <strong>{objetivo.nombre}</strong> de {objetivo.vendedor}.
-              </p>
-            )}
-            <Campo
-              form={form}
-              nombre="motivo"
-              tipo="select"
-              etiqueta="Motivo"
-              opciones={MOTIVOS}
-              textoOpcionVacia="Selecciona un motivo"
-            />
-            <Campo
-              form={form}
-              nombre="detalle"
-              tipo="textarea"
-              maxLength={300}
-              etiqueta="Detalle para el vendedor"
-              ayuda={
-                <>
-                  Mínimo 10 caracteres.
-                  <span className="float-end">
-                    {form.valores.detalle.length}/300
-                  </span>
-                </>
-              }
-            />
-            <button
-              type="submit"
-              className="btn btn-outline-light"
-              disabled={!objetivo || ocupado}
-            >
-              {ocupado ? "Guardando…" : "Confirmar retiro"}
-            </button>
-          </form>
+          <Modal
+            abierto={objetivo !== null}
+            titulo="Retirar publicación"
+            onCerrar={() => setObjetivoId(null)}
+          >
+            <form className="stat-tile" onSubmit={marcarNoApta} noValidate>
+              {objetivo && (
+                <p className="small text-body-secondary">
+                  Se retirará <strong>{objetivo.nombre}</strong> de {objetivo.vendedor}.
+                </p>
+              )}
+              <Campo
+                form={form}
+                nombre="motivo"
+                tipo="select"
+                etiqueta="Motivo"
+                opciones={MOTIVOS}
+                textoOpcionVacia="Selecciona un motivo"
+              />
+              <Campo
+                form={form}
+                nombre="detalle"
+                tipo="textarea"
+                maxLength={300}
+                etiqueta="Detalle para el vendedor"
+                ayuda={
+                  <>
+                    Mínimo 10 caracteres.
+                    <span className="float-end">{form.valores.detalle.length}/300</span>
+                  </>
+                }
+              />
+              <button
+                type="submit"
+                className="btn btn-outline-light"
+                disabled={!objetivo || ocupado}
+              >
+                {ocupado ? "Guardando…" : "Confirmar retiro"}
+              </button>
+            </form>
           </Modal>
         </div>
       </div>

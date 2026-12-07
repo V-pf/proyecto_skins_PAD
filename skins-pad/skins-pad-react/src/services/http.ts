@@ -2,7 +2,10 @@ import axios from "axios";
 import { leerSesion, limpiarSesion, reemplazarToken } from "../lib/storage";
 
 export class ErrorAPI extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -69,13 +72,16 @@ export function mantenerSesionActiva(): () => void {
     }
   };
   const eventos = ["pointerdown", "keydown", "scroll", "focus"];
-  eventos.forEach(evento => window.addEventListener(evento, revisar, { passive: true, capture: true }));
-  return () => eventos.forEach(evento => window.removeEventListener(evento, revisar, true));
+  eventos.forEach((evento) =>
+    window.addEventListener(evento, revisar, { passive: true, capture: true }),
+  );
+  return () => eventos.forEach((evento) => window.removeEventListener(evento, revisar, true));
 }
 
 cliente.interceptors.request.use(async (config) => {
   const actual = leerSesion();
-  if (!actual || config.url?.startsWith("/auth/login") || config.url === "/auth/registro") return config;
+  if (!actual || config.url?.startsWith("/auth/login") || config.url === "/auth/registro")
+    return config;
   let token = actual;
   const datos = datosToken(actual);
   if (datos?.sid && datos.exp * 1000 <= Date.now() + 60000) {
@@ -122,8 +128,18 @@ export async function solicitar<T>(
   return (respuesta.status === 204 || respuesta.data === "" ? undefined : respuesta.data) as T;
 }
 
-export async function descargarAdjunto(id:number,nombre:string,servicio:"tickets"|"reportes"):Promise<void>{
- const respuesta=await cliente.get('/'+servicio+'/adjuntos/'+id,{responseType:'blob'});
- if(respuesta.status!==200)throw new Error('No se pudo descargar la evidencia ('+respuesta.status+').');
- const url=URL.createObjectURL(respuesta.data);const enlace=document.createElement('a');enlace.href=url;enlace.download=nombre;enlace.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+export async function descargarAdjunto(
+  id: number,
+  nombre: string,
+  servicio: "tickets" | "reportes",
+): Promise<void> {
+  const respuesta = await cliente.get("/" + servicio + "/adjuntos/" + id, { responseType: "blob" });
+  if (respuesta.status !== 200)
+    throw new Error("No se pudo descargar la evidencia (" + respuesta.status + ").");
+  const url = URL.createObjectURL(respuesta.data);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -23,8 +23,9 @@ public class CategoriaService {
 
     @Transactional(readOnly = true)
     public Categoria buscar(Long id) {
-        return repository.findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("Categoría no encontrada: " + id));
+        return repository
+                .findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Categoría no encontrada: " + id));
     }
 
     @Transactional
@@ -45,11 +46,14 @@ public class CategoriaService {
         String nombre = request.nombre().strip().replaceAll("\\s+", " ");
 
         // Al editar, la categoría puede conservar su propio nombre.
-        repository.findByNombreIgnoreCase(nombre)
-            .filter(otra -> !otra.getId().equals(id))
-            .ifPresent(otra -> {
-                throw new IllegalArgumentException("Ya existe una categoría con ese nombre");
-        });
+        repository
+                .findByNombreIgnoreCase(nombre)
+                .filter(otra -> !otra.getId().equals(id))
+                .ifPresent(
+                        otra -> {
+                            throw new IllegalArgumentException(
+                                    "Ya existe una categoría con ese nombre");
+                        });
 
         categoria.setNombre(nombre);
         categoria.setDescripcion(request.descripcion());
@@ -59,8 +63,11 @@ public class CategoriaService {
     @Transactional
     public void eliminar(Long id) {
         Categoria categoria = buscar(id);
-        // Una categoría con publicaciones asociadas se puede deshabilitar para conservar ese vínculo.
-        if (productos.existsByCategoria_Id(id)) throw new IllegalStateException("La categoría tiene publicaciones asociadas. Puedes renombrarla o deshabilitarla.");
+        // Una categoría con publicaciones asociadas se puede deshabilitar para conservar ese
+        // vínculo.
+        if (productos.existsByCategoria_Id(id))
+            throw new IllegalStateException(
+                    "La categoría tiene publicaciones asociadas. Puedes renombrarla o deshabilitarla.");
         repository.delete(categoria);
     }
 

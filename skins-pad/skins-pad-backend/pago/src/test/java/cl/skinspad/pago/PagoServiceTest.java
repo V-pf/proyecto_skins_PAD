@@ -28,29 +28,25 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class PagoServiceTest {
 
-    @Mock
-    private PagoRepository pagos;
+    @Mock private PagoRepository pagos;
 
-    @Mock
-    private ComprobanteRepository comprobantes;
+    @Mock private ComprobanteRepository comprobantes;
 
-    @Mock
-    private UsuarioClient usuarios;
+    @Mock private UsuarioClient usuarios;
 
-    @InjectMocks
-    private PagoService service;
+    @InjectMocks private PagoService service;
 
     @Test
     void iniciaPagoYVerificaLaExistenciaDelUsuario() {
         when(pagos.findByPedidoId("SP-1")).thenReturn(Optional.empty());
-        when(usuarios.buscar("u1")).thenReturn(
-            new UsuarioRemoto("u1", new BigDecimal("3000"), false)
-        );
+        when(usuarios.buscar("u1"))
+                .thenReturn(new UsuarioRemoto("u1", new BigDecimal("3000"), false));
         when(pagos.save(any(Pago.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Pago pago = service.iniciarPago(new IniciarPagoRequest(
-            "SP-1", "u1", new BigDecimal("1000"), MetodoPago.TARJETA, null
-        ));
+        Pago pago =
+                service.iniciarPago(
+                        new IniciarPagoRequest(
+                                "SP-1", "u1", new BigDecimal("1000"), MetodoPago.TARJETA, null));
 
         assertEquals("u1", pago.getUsuarioId());
         assertEquals(EstadoPago.PENDIENTE, pago.getEstado());
@@ -60,27 +56,32 @@ class PagoServiceTest {
     @Test
     void noPermitePagoDeUsuarioSuspendido() {
         when(pagos.findByPedidoId("SP-2")).thenReturn(Optional.empty());
-        when(usuarios.buscar("u5")).thenReturn(
-            new UsuarioRemoto("u5", BigDecimal.ZERO, true)
-        );
+        when(usuarios.buscar("u5")).thenReturn(new UsuarioRemoto("u5", BigDecimal.ZERO, true));
 
-        assertThrows(IllegalStateException.class, () -> service.iniciarPago(
-            new IniciarPagoRequest("SP-2", "u5", new BigDecimal("1000"), MetodoPago.TARJETA, null)
-        ));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        service.iniciarPago(
+                                new IniciarPagoRequest(
+                                        "SP-2",
+                                        "u5",
+                                        new BigDecimal("1000"),
+                                        MetodoPago.TARJETA,
+                                        null)));
         verify(pagos, never()).save(any(Pago.class));
     }
 
     @Test
     void pagoConSaldoDebitaAlUsuarioYQuedaAprobado() {
         when(pagos.findByPedidoId("SP-3")).thenReturn(Optional.empty());
-        when(usuarios.buscar("u1")).thenReturn(
-            new UsuarioRemoto("u1", new BigDecimal("3000"), false)
-        );
+        when(usuarios.buscar("u1"))
+                .thenReturn(new UsuarioRemoto("u1", new BigDecimal("3000"), false));
         when(pagos.save(any(Pago.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Pago pago = service.iniciarPago(new IniciarPagoRequest(
-            "SP-3", "u1", new BigDecimal("1000"), MetodoPago.SALDO, null
-        ));
+        Pago pago =
+                service.iniciarPago(
+                        new IniciarPagoRequest(
+                                "SP-3", "u1", new BigDecimal("1000"), MetodoPago.SALDO, null));
 
         assertEquals(EstadoPago.APROBADO, pago.getEstado());
         verify(usuarios).debitar("u1", new BigDecimal("1000"), "Pago del pedido SP-3");
@@ -88,10 +89,16 @@ class PagoServiceTest {
 
     @Test
     void confirmaPagoPendienteDesdeElServicio() {
-        Pago pago = new Pago(
-            1L, "SP-4", "u1", new BigDecimal("1000"), MetodoPago.TARJETA,
-            EstadoPago.PENDIENTE, null, LocalDateTime.now()
-        );
+        Pago pago =
+                new Pago(
+                        1L,
+                        "SP-4",
+                        "u1",
+                        new BigDecimal("1000"),
+                        MetodoPago.TARJETA,
+                        EstadoPago.PENDIENTE,
+                        null,
+                        LocalDateTime.now());
         when(pagos.findById(1L)).thenReturn(Optional.of(pago));
         when(pagos.save(pago)).thenReturn(pago);
 
@@ -102,10 +109,16 @@ class PagoServiceTest {
 
     @Test
     void noPermiteReembolsarUnPagoNoAprobado() {
-        Pago pago = new Pago(
-            1L, "SP-5", "u1", new BigDecimal("1000"), MetodoPago.TARJETA,
-            EstadoPago.PENDIENTE, null, LocalDateTime.now()
-        );
+        Pago pago =
+                new Pago(
+                        1L,
+                        "SP-5",
+                        "u1",
+                        new BigDecimal("1000"),
+                        MetodoPago.TARJETA,
+                        EstadoPago.PENDIENTE,
+                        null,
+                        LocalDateTime.now());
         when(pagos.findById(1L)).thenReturn(Optional.of(pago));
 
         assertThrows(IllegalStateException.class, () -> service.reembolsar(1L));

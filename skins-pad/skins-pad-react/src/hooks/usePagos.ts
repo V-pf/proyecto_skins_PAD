@@ -11,7 +11,9 @@ export function usePagos(usuario: Usuario | null) {
   const id = usuario?.id;
   // El alcance depende del rol, no de la ruta donde se monte la gestión.
   const global = usuario?.rol === "admin";
-  const cargar = useCallback((signal: AbortSignal) =>
-    id ? pagoService.listar(id, global, signal) : Promise.resolve(VACIO), [id, global]);
+  const cargar = useCallback(
+    (signal: AbortSignal) => (id ? pagoService.listar(id, global, signal) : Promise.resolve(VACIO)),
+    [id, global],
+  );
   return useCarga(cargar, VACIO, Boolean(id) && !estadisticas);
 }

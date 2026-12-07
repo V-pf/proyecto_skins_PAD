@@ -6,7 +6,10 @@ interface Props {
   columnas?: string;
 }
 
-export default function ListaProductos({ productos, columnas = "row-cols-1 row-cols-sm-2 row-cols-lg-4" }: Props) {
+export default function ListaProductos({
+  productos,
+  columnas = "row-cols-1 row-cols-sm-2 row-cols-lg-4",
+}: Props) {
   return (
     <ul className={`row ${columnas} g-4 list-unstyled`}>
       {productos.map((p) => (

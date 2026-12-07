@@ -27,8 +27,12 @@ class CatalogoHistoricoSeed extends PrecargaConDependencias {
     private final RestClient inventario;
     private final InternalApiKey clave;
 
-    CatalogoHistoricoSeed(ProductoRepository productos, CategoriaRepository categorias, TransactionTemplate transaccion,
-            @Value("${INVENTARIO_SERVICE_URL:http://127.0.0.1:8082}") String url, InternalApiKey clave) {
+    CatalogoHistoricoSeed(
+            ProductoRepository productos,
+            CategoriaRepository categorias,
+            TransactionTemplate transaccion,
+            @Value("${INVENTARIO_SERVICE_URL:http://127.0.0.1:8092}") String url,
+            InternalApiKey clave) {
         this.productos = productos;
         this.categorias = categorias;
         this.transaccion = transaccion;
@@ -38,22 +42,37 @@ class CatalogoHistoricoSeed extends PrecargaConDependencias {
 
     @Override
     protected boolean cargarDatos() {
-        var existentes = productos.findByDescripcionStartingWith(DatosHistoricos.PREFIJO_PUBLICACION).stream()
-            .map(Producto::getDescripcion).collect(Collectors.toSet());
-        var pendientes = DatosHistoricos.PUBLICACIONES.stream()
-            .filter(publicacion -> !existentes.contains(publicacion.descripcion())).toList();
+        var existentes =
+                productos
+                        .findByDescripcionStartingWith(DatosHistoricos.PREFIJO_PUBLICACION)
+                        .stream()
+                        .map(Producto::getDescripcion)
+                        .collect(Collectors.toSet());
+        var pendientes =
+                DatosHistoricos.PUBLICACIONES.stream()
+                        .filter(publicacion -> !existentes.contains(publicacion.descripcion()))
+                        .toList();
         if (pendientes.isEmpty()) return true;
 
-        Map<String, Long> referencias = inventario.get().uri("/interno/inventario/historicos")
-            .header("X-Skins-Internal", clave.value()).retrieve().body(new ParameterizedTypeReference<>() {});
-        if (referencias == null || pendientes.stream().anyMatch(p -> !referencias.containsKey(p.assetId()))) return false;
+        Map<String, Long> referencias =
+                inventario
+                        .get()
+                        .uri("/interno/inventario/historicos")
+                        .header("X-Skins-Internal", clave.value())
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<>() {});
+        if (referencias == null
+                || pendientes.stream().anyMatch(p -> !referencias.containsKey(p.assetId())))
+            return false;
 
-        transaccion.executeWithoutResult(estado -> {
-            for (var publicacion : pendientes) {
-                Long item = referencias.get(publicacion.assetId());
-                if (!productos.existsByInventarioId(item)) productos.save(publicacion(publicacion, item));
-            }
-        });
+        transaccion.executeWithoutResult(
+                estado -> {
+                    for (var publicacion : pendientes) {
+                        Long item = referencias.get(publicacion.assetId());
+                        if (!productos.existsByInventarioId(item))
+                            productos.save(publicacion(publicacion, item));
+                    }
+                });
         return true;
     }
 
@@ -63,8 +82,17 @@ class CatalogoHistoricoSeed extends PrecargaConDependencias {
         producto.setVendedorId(datos.vendedor().id());
         producto.setVendedor(datos.vendedor().usuario());
         producto.setInventarioId(item);
-        producto.setCategoria(categorias.findByNombreIgnoreCase(skin.categoria()).orElseGet(
-            () -> categorias.save(new Categoria(null, skin.categoria(), "Categoría de skins: " + skin.tipo(), true))));
+        producto.setCategoria(
+                categorias
+                        .findByNombreIgnoreCase(skin.categoria())
+                        .orElseGet(
+                                () ->
+                                        categorias.save(
+                                                new Categoria(
+                                                        null,
+                                                        skin.categoria(),
+                                                        "Categoría de skins: " + skin.tipo(),
+                                                        true))));
         producto.setNombre(skin.nombre());
         producto.setDescripcion(datos.descripcion());
         producto.setTipo(skin.tipo());

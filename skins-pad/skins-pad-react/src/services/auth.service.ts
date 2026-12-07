@@ -7,7 +7,9 @@ export const authService = {
   },
   async ingresar(identificador: string, password: string, recordar: boolean) {
     const respuesta = await solicitar<{ usuario: UsuarioAPI; token: string }>(
-      "/auth/login?recordar=" + recordar, "POST", { identificador, password },
+      "/auth/login?recordar=" + recordar,
+      "POST",
+      { identificador, password },
     );
     return { token: respuesta.token, usuario: usuarioUI(respuesta.usuario) };
   },

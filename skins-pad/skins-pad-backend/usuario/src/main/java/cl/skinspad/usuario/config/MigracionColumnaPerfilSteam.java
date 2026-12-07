@@ -16,13 +16,17 @@ public class MigracionColumnaPerfilSteam implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        boolean tieneEnlace = jdbc.query("SELECT * FROM usuarios WHERE 1 = 0", filas -> {
-            var columnas = filas.getMetaData();
-            for (int i = 1; i <= columnas.getColumnCount(); i++) {
-                if ("link_steam".equalsIgnoreCase(columnas.getColumnName(i))) return true;
-            }
-            return false;
-        });
+        boolean tieneEnlace =
+                jdbc.query(
+                        "SELECT * FROM usuarios WHERE 1 = 0",
+                        filas -> {
+                            var columnas = filas.getMetaData();
+                            for (int i = 1; i <= columnas.getColumnCount(); i++) {
+                                if ("link_steam".equalsIgnoreCase(columnas.getColumnName(i)))
+                                    return true;
+                            }
+                            return false;
+                        });
         if (!tieneEnlace) jdbc.execute("ALTER TABLE usuarios ADD COLUMN link_steam VARCHAR(500)");
     }
 }

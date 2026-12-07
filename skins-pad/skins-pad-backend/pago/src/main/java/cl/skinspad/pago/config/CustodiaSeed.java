@@ -20,18 +20,26 @@ public class CustodiaSeed implements CommandLineRunner {
     private final CustodiaMigracion migracion;
 
     @Override
-    public void run(String... args) { cargarPendientes(); }
+    public void run(String... args) {
+        cargarPendientes();
+    }
 
     public void cargarPendientes() {
         for (Long id : pagos.buscarHistoricosPorImportar(Operacion.PENDIENTE_IMPORTACION)) {
             try {
                 migracion.importar(id);
             } catch (feign.FeignException dependencia) {
-                log.warn("Importación de custodia del pago {} pendiente: catálogo no disponible (HTTP {}). Se reintentará.", id, dependencia.status());
+                log.warn(
+                        "Importación de custodia del pago {} pendiente: catálogo no disponible (HTTP {}). Se reintentará.",
+                        id,
+                        dependencia.status());
                 // Si catálogo aún está arrancando, no insistir una vez por cada pago.
                 break;
             } catch (RuntimeException error) {
-                log.error("No se pudo importar custodia del pago {}. Se conserva el registro original para reintentar.", id, error);
+                log.error(
+                        "No se pudo importar custodia del pago {}. Se conserva el registro original para reintentar.",
+                        id,
+                        error);
             }
         }
     }

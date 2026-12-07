@@ -36,13 +36,13 @@ public class CarritoService {
     @Transactional(readOnly = true)
     public Carrito obtenerPorId(Long id) {
         return carritos.findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("Carrito no encontrado: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Carrito no encontrado: " + id));
     }
 
     // Se usa el carrito más reciente o se crea uno si la cuenta aún no tiene.
     public synchronized Carrito obtenerPorUsuario(String usuarioId) {
         return carritos.findTopByUsuarioIdOrderByFechaCreacionDesc(usuarioId)
-            .orElseGet(() -> crearCarrito(usuarioId));
+                .orElseGet(() -> crearCarrito(usuarioId));
     }
 
     @Transactional(readOnly = true)
@@ -63,13 +63,14 @@ public class CarritoService {
         }
 
         // El carrito admite una unidad por publicación y excluye las del propio comprador.
-        if (producto.vendedorId() != null && producto.vendedorId().equals(carrito.getUsuarioId())) throw new IllegalStateException("No puedes agregar tu propia publicación");
-        boolean yaExiste = carrito.getItems().stream()
-            .anyMatch(item -> Objects.equals(item.getProductoId(), producto.id()));
+        if (producto.vendedorId() != null && producto.vendedorId().equals(carrito.getUsuarioId()))
+            throw new IllegalStateException("No puedes agregar tu propia publicación");
+        boolean yaExiste =
+                carrito.getItems().stream()
+                        .anyMatch(item -> Objects.equals(item.getProductoId(), producto.id()));
         if (yaExiste) {
             throw new IllegalStateException(
-                "La skin ya está en el carrito; solo se permite una unidad"
-            );
+                    "La skin ya está en el carrito; solo se permite una unidad");
         }
 
         ItemCarrito item = new ItemCarrito();
@@ -87,8 +88,9 @@ public class CarritoService {
     @Transactional
     public void quitarItem(Long carritoId, Long productoId) {
         Carrito carrito = obtenerPorId(carritoId);
-        boolean eliminado = carrito.getItems()
-            .removeIf(item -> Objects.equals(item.getProductoId(), productoId));
+        boolean eliminado =
+                carrito.getItems()
+                        .removeIf(item -> Objects.equals(item.getProductoId(), productoId));
         if (!eliminado) {
             throw new EntityNotFoundException("La skin no está en el carrito");
         }
@@ -112,7 +114,7 @@ public class CarritoService {
     @Transactional(readOnly = true)
     public BigDecimal subtotal(Long carritoId) {
         return obtenerPorId(carritoId).getItems().stream()
-            .map(item -> item.getPrecio().multiply(BigDecimal.valueOf(item.getCantidad())))
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(item -> item.getPrecio().multiply(BigDecimal.valueOf(item.getCantidad())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

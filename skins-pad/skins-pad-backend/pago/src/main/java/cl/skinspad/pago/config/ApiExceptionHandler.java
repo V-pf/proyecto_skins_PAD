@@ -31,23 +31,45 @@ public class ApiExceptionHandler {
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<Map<String, Object>> upstream(FeignException ex) {
         if (ex.status() == 401 || ex.status() == 403) {
-            return response(HttpStatus.BAD_GATEWAY, "El servicio dependiente rechazó la credencial interna. Reinicia usuario, catálogo y pagos con la misma configuración.");
+            return response(
+                    HttpStatus.BAD_GATEWAY,
+                    "El servicio dependiente rechazó la credencial interna. Reinicia usuario, catálogo y pagos con la misma configuración.");
         }
-        if(ex.status()==409)return response(HttpStatus.CONFLICT,"La operación no pudo completarse. Comprueba que la publicación siga disponible.");
+        if (ex.status() == 409)
+            return response(
+                    HttpStatus.CONFLICT,
+                    "La operación no pudo completarse. Comprueba que la publicación siga disponible.");
         if (ex.status() == 404) {
-            return response(HttpStatus.NOT_FOUND, "El usuario o recurso solicitado no existe en el servicio dependiente");
+            return response(
+                    HttpStatus.NOT_FOUND,
+                    "El usuario o recurso solicitado no existe en el servicio dependiente");
         }
-        return response(HttpStatus.BAD_GATEWAY,
-            "No fue posible comunicarse con el microservicio dependiente");
+        return response(
+                HttpStatus.BAD_GATEWAY,
+                "No fue posible comunicarse con el microservicio dependiente");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException ex) {
-        String msg = ex.getBindingResult().getFieldErrors().stream().map(e -> e.getField() + ": " + e.getDefaultMessage()).findFirst().orElse("Datos inválidos");
+        String msg =
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(e -> e.getField() + ": " + e.getDefaultMessage())
+                        .findFirst()
+                        .orElse("Datos inválidos");
         return response(HttpStatus.BAD_REQUEST, msg);
     }
 
     private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("timestamp", Instant.now().toString(), "status", status.value(), "error", status.getReasonPhrase(), "message", message == null ? "Error" : message));
+        return ResponseEntity.status(status)
+                .body(
+                        Map.of(
+                                "timestamp",
+                                Instant.now().toString(),
+                                "status",
+                                status.value(),
+                                "error",
+                                status.getReasonPhrase(),
+                                "message",
+                                message == null ? "Error" : message));
     }
 }

@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class UsuarioSeedTest {
-    @Test void creaVendedorSinVerificacionPreviaEnUnaBaseDemoExistente() throws Exception {
+    @Test
+    void creaVendedorSinVerificacionPreviaEnUnaBaseDemoExistente() throws Exception {
         var repo = mock(UsuarioRepository.class);
         var encoder = mock(PasswordEncoder.class);
         when(encoder.encode("Demo1234!")).thenReturn("hash-demo");
@@ -24,7 +25,9 @@ class UsuarioSeedTest {
         assertFalse(u.isSuspendido());
         assertEquals("hash-demo", u.getPasswordHash());
     }
-    @Test void noRestableceLaCuentaSiYaExiste() throws Exception {
+
+    @Test
+    void noRestableceLaCuentaSiYaExiste() throws Exception {
         var repo = mock(UsuarioRepository.class);
         var encoder = mock(PasswordEncoder.class);
         when(repo.existsByUsernameIgnoreCase("vendedor_demo")).thenReturn(true);

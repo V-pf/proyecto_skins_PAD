@@ -25,17 +25,16 @@ export default function Footer() {
           <nav className="col-6 col-md-4" aria-label="Enlaces de ayuda">
             <p className="h6">Ayuda</p>
             <p className="small text-body-secondary mb-0">
-              Abre un ticket o reporte para solicitar ayuda de nuestro personal
-              para cualquier situación problemática,{" "}
+              Abre un ticket o reporte para solicitar ayuda de nuestro personal para cualquier
+              situación problemática,{" "}
               <Link to="/cliente/soporte" className="text-decoration-underline">
                 click aquí
-              </Link>.
+              </Link>
+              .
             </p>
           </nav>
         </div>
-        <p className="small text-body-secondary border-top pt-3 mt-4 mb-0">
-          © 2026 Skins PAD.
-        </p>
+        <p className="small text-body-secondary border-top pt-3 mt-4 mb-0">© 2026 Skins PAD.</p>
       </div>
     </footer>
   );

@@ -10,7 +10,7 @@ Rutas:
 
 | Prefijo | Servicio destino | Puerto por defecto |
 |---|---|---:|
-| `/api/auth/**`, `/api/usuarios/**` | usuario | 8082 |
+| `/api/auth/**`, `/api/usuarios/**` | usuario | 8087 |
 | `/api/productos/**`, `/api/categorias/**` | catálogo | 8081 |
 | `/api/carritos/**` | carrito | 8083 |
 | `/api/pagos/**` | pago | 8084 |

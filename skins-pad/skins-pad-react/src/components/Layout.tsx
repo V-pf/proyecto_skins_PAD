@@ -17,7 +17,8 @@ export default function Layout() {
     }
   }, [pathname, hash]);
 
-  if (usuario?.rol === "admin" && !pathname.startsWith("/admin/")) return <Navigate to="/admin/panel" replace />;
+  if (usuario?.rol === "admin" && !pathname.startsWith("/admin/"))
+    return <Navigate to="/admin/panel" replace />;
   return (
     <>
       <Header />

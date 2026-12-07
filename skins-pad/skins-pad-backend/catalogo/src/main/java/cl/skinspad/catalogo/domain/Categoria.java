@@ -14,10 +14,7 @@ import lombok.NoArgsConstructor;
 
 // Agrupa publicaciones y señala si la categoría está habilitada para publicar.
 @Entity
-@Table(
-    name = "categorias",
-    uniqueConstraints = @UniqueConstraint(columnNames = "nombre")
-)
+@Table(name = "categorias", uniqueConstraints = @UniqueConstraint(columnNames = "nombre"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

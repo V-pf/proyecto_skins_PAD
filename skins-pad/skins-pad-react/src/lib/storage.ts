@@ -4,7 +4,8 @@ const PREFIJO = "skinspad:servidor:";
 export function leerSesion(): string | null {
   try {
     return (
-      window.sessionStorage.getItem(PREFIJO + "sesion") ?? window.localStorage.getItem(PREFIJO + "sesion")
+      window.sessionStorage.getItem(PREFIJO + "sesion") ??
+      window.localStorage.getItem(PREFIJO + "sesion")
     );
   } catch {
     return null;

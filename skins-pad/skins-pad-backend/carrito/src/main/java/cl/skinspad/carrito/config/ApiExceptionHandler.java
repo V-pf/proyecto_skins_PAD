@@ -33,17 +33,32 @@ public class ApiExceptionHandler {
         if (ex.status() == 404) {
             return response(HttpStatus.NOT_FOUND, "Producto no encontrado en el catálogo");
         }
-        return response(HttpStatus.BAD_GATEWAY,
-            "No fue posible comunicarse con el microservicio dependiente");
+        return response(
+                HttpStatus.BAD_GATEWAY,
+                "No fue posible comunicarse con el microservicio dependiente");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException ex) {
-        String msg = ex.getBindingResult().getFieldErrors().stream().map(e -> e.getField() + ": " + e.getDefaultMessage()).findFirst().orElse("Datos inválidos");
+        String msg =
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(e -> e.getField() + ": " + e.getDefaultMessage())
+                        .findFirst()
+                        .orElse("Datos inválidos");
         return response(HttpStatus.BAD_REQUEST, msg);
     }
 
     private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("timestamp", Instant.now().toString(), "status", status.value(), "error", status.getReasonPhrase(), "message", message == null ? "Error" : message));
+        return ResponseEntity.status(status)
+                .body(
+                        Map.of(
+                                "timestamp",
+                                Instant.now().toString(),
+                                "status",
+                                status.value(),
+                                "error",
+                                status.getReasonPhrase(),
+                                "message",
+                                message == null ? "Error" : message));
     }
 }

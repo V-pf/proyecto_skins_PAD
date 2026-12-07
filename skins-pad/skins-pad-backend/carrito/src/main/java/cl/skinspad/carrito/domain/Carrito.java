@@ -38,11 +38,10 @@ public class Carrito {
 
     // Al quitar un ítem de la lista, también se borra el registro que le corresponde.
     @OneToMany(
-        mappedBy = "carrito",
-        cascade = CascadeType.ALL,
-        orphanRemoval = true,
-        fetch = FetchType.EAGER
-    )
+            mappedBy = "carrito",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.EAGER)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<ItemCarrito> items = new ArrayList<>();

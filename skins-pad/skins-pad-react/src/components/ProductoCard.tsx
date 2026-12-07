@@ -1,4 +1,4 @@
-import {useOperacion} from "../lib/useOperacion";
+import { useOperacion } from "../lib/useOperacion";
 import { Link } from "react-router-dom";
 import { useCarrito } from "../context/CarritoContext";
 import { useToast } from "../context/ToastContext";
@@ -7,14 +7,20 @@ import { formatoCLP } from "../lib/formato";
 import type { Producto } from "../types";
 
 export default function ProductoCard({ producto: p }: { producto: Producto }) {
-  const {ejecutar}=useOperacion();
+  const { ejecutar } = useOperacion();
   const { agregar } = useCarrito();
   const { mostrar } = useToast();
 
   return (
     <article className={`card producto grado-${p.grado} h-100`}>
       <figure className="producto-figura m-0">
-        <img src={p.imagenes?.[0]?.urlImagen || imagenDe(p.tipo)} alt={`Ilustración de ejemplo de ${p.nombre}`} width={320} height={200} loading="lazy" />
+        <img
+          src={p.imagenes?.[0]?.urlImagen || imagenDe(p.tipo)}
+          alt={`Ilustración de ejemplo de ${p.nombre}`}
+          width={320}
+          height={200}
+          loading="lazy"
+        />
         <figcaption>
           <span className="badge-grado">{infoGrado(p.grado).insignia}</span>
         </figcaption>
@@ -37,10 +43,12 @@ export default function ProductoCard({ producto: p }: { producto: Producto }) {
           <button
             type="button"
             className="btn btn-sm btn-primary flex-fill"
-            onClick={() => void ejecutar(async()=>{
-              await agregar(p.id);
-              mostrar(`${p.nombre} se agregó al carrito.`);
-            })}
+            onClick={() =>
+              void ejecutar(async () => {
+                await agregar(p.id);
+                mostrar(`${p.nombre} se agregó al carrito.`);
+              })
+            }
           >
             Agregar
           </button>

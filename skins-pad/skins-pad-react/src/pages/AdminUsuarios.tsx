@@ -97,13 +97,15 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
   if (cargando.usuarios) return <p className="container py-4">Cargando usuarios…</p>;
   return (
     <div className={integrado ? "" : "container py-4"}>
-      {!integrado && <Migas
-        items={[
-          { texto: "Inicio", a: "/" },
-          { texto: "Administración", a: "/admin/panel" },
-          { texto: "Usuarios" },
-        ]}
-      />}
+      {!integrado && (
+        <Migas
+          items={[
+            { texto: "Inicio", a: "/" },
+            { texto: "Administración", a: "/admin/panel" },
+            { texto: "Usuarios" },
+          ]}
+        />
+      )}
       <Titulo className="h4 mb-4">Usuarios</Titulo>
       <div className="row g-4">
         {!integrado && <MenuCuenta activo="/admin/usuarios" />}
@@ -122,9 +124,7 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
               <div className="col-md-4">
                 <label htmlFor="buscar-usuario" className="form-label">
                   Buscar por nombre o correo{" "}
-                  <span className="text-body-secondary fw-normal">
-                    (opcional)
-                  </span>
+                  <span className="text-body-secondary fw-normal">(opcional)</span>
                 </label>
                 <input
                   type="text"
@@ -137,10 +137,7 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
               </div>
               <div className="col-md-4">
                 <label htmlFor="rol-usuario" className="form-label">
-                  Rol{" "}
-                  <span className="text-body-secondary fw-normal">
-                    (opcional)
-                  </span>
+                  Rol <span className="text-body-secondary fw-normal">(opcional)</span>
                 </label>
                 <select
                   className="form-select"
@@ -150,16 +147,13 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
                 >
                   <option value="">Todos</option>
                   <option value="cliente">Cliente</option>
-                  
+
                   <option value="admin">Administrador</option>
                 </select>
               </div>
               <div className="col-md-4">
                 <label htmlFor="estado-usuario" className="form-label">
-                  Estado{" "}
-                  <span className="text-body-secondary fw-normal">
-                    (opcional)
-                  </span>
+                  Estado <span className="text-body-secondary fw-normal">(opcional)</span>
                 </label>
                 <select
                   className="form-select"
@@ -243,9 +237,7 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
 
       <Modal
         abierto={gestionado !== null}
-        titulo={
-          gestionado ? `Gestionar a ${gestionado.usuario}` : "Gestionar usuario"
-        }
+        titulo={gestionado ? `Gestionar a ${gestionado.usuario}` : "Gestionar usuario"}
         onCerrar={cerrar}
       >
         <form onSubmit={guardar} noValidate>
@@ -254,44 +246,46 @@ export default function AdminUsuarios({ integrado = false }: { integrado?: boole
             nombre="accion"
             tipo="select"
             etiqueta="Acción"
-            opciones={ACCIONES.filter(a => {
+            opciones={ACCIONES.filter((a) => {
               if (!gestionado) return false;
-              if (a.valor === "verificar") return gestionado.rol === "cliente" && !gestionado.verificado;
+              if (a.valor === "verificar")
+                return gestionado.rol === "cliente" && !gestionado.verificado;
               return a.valor === "suspender" ? !gestionado.suspendido : gestionado.suspendido;
             })}
             textoOpcionVacia="Selecciona una acción"
           />
-          {form.valores.accion !== "verificar" && <Campo
-            form={form}
-            nombre="motivo"
-            tipo="textarea"
-            maxLength={200}
-            etiqueta="Motivo de la gestión"
-            ayuda={
-              <>
-                Mínimo 10 caracteres.
-                <span className="float-end">
-                  {form.valores.motivo.length}/200
-                </span>
-              </>
-            }
-          />}
+          {form.valores.accion !== "verificar" && (
+            <Campo
+              form={form}
+              nombre="motivo"
+              tipo="textarea"
+              maxLength={200}
+              etiqueta="Motivo de la gestión"
+              ayuda={
+                <>
+                  Mínimo 10 caracteres.
+                  <span className="float-end">{form.valores.motivo.length}/200</span>
+                </>
+              }
+            />
+          )}
           <div className="d-flex gap-2">
             <button type="submit" disabled={ocupado} className="btn btn-primary">
               Guardar
             </button>
-            <button
-              type="button"
-              className="btn btn-outline-light"
-              onClick={cerrar}
-            >
+            <button type="button" className="btn btn-outline-light" onClick={cerrar}>
               Cancelar
             </button>
           </div>
         </form>
       </Modal>
       {historial && (
-        <Modal abierto desplazable titulo={`Historial de ${historial.usuario}`} onCerrar={() => setHistorialId(null)}>
+        <Modal
+          abierto
+          desplazable
+          titulo={`Historial de ${historial.usuario}`}
+          onCerrar={() => setHistorialId(null)}
+        >
           <HistorialUsuario key={historial.id} usuarioId={historial.id} usuarios={usuarios} />
         </Modal>
       )}

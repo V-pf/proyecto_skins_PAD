@@ -30,20 +30,39 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(RestClientException.class)
     public ResponseEntity<Map<String, Object>> upstream(RestClientException ex) {
-        return response(HttpStatus.BAD_GATEWAY, "No fue posible comunicarse con el microservicio dependiente");
+        return response(
+                HttpStatus.BAD_GATEWAY,
+                "No fue posible comunicarse con el microservicio dependiente");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException ex) {
-        String msg = ex.getBindingResult().getFieldErrors().stream().map(e -> e.getField() + ": " + e.getDefaultMessage()).findFirst().orElse("Datos inválidos");
+        String msg =
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(e -> e.getField() + ": " + e.getDefaultMessage())
+                        .findFirst()
+                        .orElse("Datos inválidos");
         return response(HttpStatus.BAD_REQUEST, msg);
     }
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String,Object>> duplicate(RuntimeException ex) {
-        return response(HttpStatus.CONFLICT,"El perfil o el ítem ya está vinculado. Actualiza el inventario.");
+    public ResponseEntity<Map<String, Object>> duplicate(RuntimeException ex) {
+        return response(
+                HttpStatus.CONFLICT,
+                "El perfil o el ítem ya está vinculado. Actualiza el inventario.");
     }
+
     private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("timestamp", Instant.now().toString(), "status", status.value(), "error", status.getReasonPhrase(), "message", message == null ? "Error" : message));
+        return ResponseEntity.status(status)
+                .body(
+                        Map.of(
+                                "timestamp",
+                                Instant.now().toString(),
+                                "status",
+                                status.value(),
+                                "error",
+                                status.getReasonPhrase(),
+                                "message",
+                                message == null ? "Error" : message));
     }
 }

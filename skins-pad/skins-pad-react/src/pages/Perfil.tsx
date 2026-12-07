@@ -57,14 +57,20 @@ export default function Perfil() {
             />
           </label>
           <div className="mb-3">
-            <label className="form-label" htmlFor="perfil-linkSteam">Enlace a tu perfil de Steam (opcional)</label>
+            <label className="form-label" htmlFor="perfil-linkSteam">
+              Enlace a tu perfil de Steam (opcional)
+            </label>
             <div className="input-group has-validation campo-con-prefijo">
-              <span className="input-group-text" id="perfil-steam-prefijo">{PREFIJO_STEAM}</span>
+              <span className="input-group-text" id="perfil-steam-prefijo">
+                {PREFIJO_STEAM}
+              </span>
               <input
                 id="perfil-linkSteam"
                 name="linkSteam"
                 className={"form-control" + (errorSteam ? " is-invalid" : "")}
-                aria-describedby={"perfil-steam-prefijo" + (errorSteam ? " perfil-steam-error" : "")}
+                aria-describedby={
+                  "perfil-steam-prefijo" + (errorSteam ? " perfil-steam-error" : "")
+                }
                 aria-invalid={errorSteam ? true : undefined}
                 maxLength={500}
                 placeholder="id/tu-usuario"
@@ -74,7 +80,11 @@ export default function Perfil() {
                   setErrorSteam("");
                 }}
               />
-              {errorSteam && <div id="perfil-steam-error" className="invalid-feedback">{errorSteam}</div>}
+              {errorSteam && (
+                <div id="perfil-steam-error" className="invalid-feedback">
+                  {errorSteam}
+                </div>
+              )}
             </div>
           </div>
           <button disabled={ocupado} className="btn btn-primary">

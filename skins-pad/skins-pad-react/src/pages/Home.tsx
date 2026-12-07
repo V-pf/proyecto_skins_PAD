@@ -7,7 +7,7 @@ export default function Home() {
   const { productos, cargando } = useTienda();
   if (cargando.productos) return <p className="container py-4">Cargando catálogo…</p>;
   const activos = productos.filter((p) => p.estado === "activa");
-  const destacados = activos.slice(0,4);
+  const destacados = activos.slice(0, 4);
   const recientes = [...activos].sort((a, b) => b.id - a.id).slice(0, 4);
 
   return (
@@ -31,8 +31,16 @@ export default function Home() {
             </div>
             <div className="col-lg-5">
               <figure className="detalle-figura p-4 m-0 text-center">
-                <img src="/img/arma-cuchillo.svg" alt="Ilustración de ejemplo de un cuchillo skin" width={420} height={260} className="img-fluid" />
-                <figcaption className="mt-2 text-body-secondary small">★ Karambit | Doppler — publicación destacada de ejemplo</figcaption>
+                <img
+                  src="/img/arma-cuchillo.svg"
+                  alt="Ilustración de ejemplo de un cuchillo skin"
+                  width={420}
+                  height={260}
+                  className="img-fluid"
+                />
+                <figcaption className="mt-2 text-body-secondary small">
+                  ★ Karambit | Doppler — publicación destacada de ejemplo
+                </figcaption>
               </figure>
             </div>
           </div>
@@ -47,14 +55,18 @@ export default function Home() {
           <li className="col-md-4">
             <div className="stat-tile h-100">
               <p className="h5">1. Elige tu skin</p>
-              <p className="text-body-secondary mb-0">Filtra por arma, grado de rareza, desgaste (float) y precio hasta encontrar la indicada.</p>
+              <p className="text-body-secondary mb-0">
+                Filtra por arma, grado de rareza, desgaste (float) y precio hasta encontrar la
+                indicada.
+              </p>
             </div>
           </li>
           <li className="col-md-4">
             <div className="stat-tile h-100">
               <p className="h5">2. Paga con saldo o tarjeta</p>
               <p className="text-body-secondary mb-0">
-                El personal de Skins PAD recibe la skin en custodia. El vendedor recibe el importe de la venta al marcar la entrega del arma a nuestro personal.
+                El personal de Skins PAD recibe la skin en custodia. El vendedor recibe el importe
+                de la venta al marcar la entrega del arma a nuestro personal.
               </p>
             </div>
           </li>
@@ -62,7 +74,8 @@ export default function Home() {
             <div className="stat-tile h-100">
               <p className="h5">3. Confirma la recepción</p>
               <p className="text-body-secondary mb-0">
-                Cuando veas la skin en tu inventario, confirma la recepción en Mis compras. Así completas la compra y puedes calificar al vendedor.
+                Cuando veas la skin en tu inventario, confirma la recepción en Mis compras. Así
+                completas la compra y puedes calificar al vendedor.
               </p>
             </div>
           </li>
@@ -78,7 +91,11 @@ export default function Home() {
         </div>
         <div className="row g-3">
           {TIPOS.filter((t) => t.valor !== "sticker").map((t) => (
-            <Link key={t.valor} className="col-6 col-md-3 text-decoration-none" to={`/catalogo?tipo=${t.valor}`}>
+            <Link
+              key={t.valor}
+              className="col-6 col-md-3 text-decoration-none"
+              to={`/catalogo?tipo=${t.valor}`}
+            >
               <div className="stat-tile h-100 text-center py-4">
                 <img src={imagenDe(t.valor)} alt="" width={90} height={56} className="mb-2" />
                 <p className="mb-0 text-body">{t.etiqueta}</p>

@@ -5,7 +5,16 @@ interface Props<T extends Valores> {
   form: FormApi<T>;
   nombre: keyof T & string;
   etiqueta: ReactNode;
-  tipo?: "text" | "password" | "email" | "number" | "date" | "tel" | "textarea" | "select" | "checkbox";
+  tipo?:
+    | "text"
+    | "password"
+    | "email"
+    | "number"
+    | "date"
+    | "tel"
+    | "textarea"
+    | "select"
+    | "checkbox";
   placeholder?: string;
   prefijo?: string;
   obligatorio?: boolean;
@@ -49,13 +58,19 @@ export default function Campo<T extends Valores>({
   const id = `${form.id}-${nombre}`;
   const error = form.errores[nombre];
   const valor = form.valores[nombre];
-  const describe = [prefijo ? id + "-prefijo" : "", ayuda ? `${id}-ayuda` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+  const describe =
+    [prefijo ? id + "-prefijo" : "", ayuda ? `${id}-ayuda` : "", error ? `${id}-error` : ""]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   const alCambiar = (e: ChangeEvent<ElementoForm>) => {
     const el = e.target;
-    form.set(nombre, el instanceof HTMLInputElement && el.type === "checkbox"
-      ? el.checked
-      : transformar?.(el.value) ?? el.value);
+    form.set(
+      nombre,
+      el instanceof HTMLInputElement && el.type === "checkbox"
+        ? el.checked
+        : (transformar?.(el.value) ?? el.value),
+    );
   };
 
   const comunes = {
@@ -83,7 +98,12 @@ export default function Campo<T extends Valores>({
   if (tipo === "checkbox") {
     return (
       <div className="form-check mb-3">
-        <input {...comunes} type="checkbox" className={`form-check-input${claseError}`} checked={Boolean(valor)} />
+        <input
+          {...comunes}
+          type="checkbox"
+          className={`form-check-input${claseError}`}
+          checked={Boolean(valor)}
+        />
         <label className="form-check-label" htmlFor={id}>
           {etiqueta}
         </label>
@@ -139,11 +159,15 @@ export default function Campo<T extends Valores>({
       </label>
       {prefijo ? (
         <div className="input-group has-validation campo-con-prefijo">
-          <span className="input-group-text" id={id + "-prefijo"}>{prefijo}</span>
+          <span className="input-group-text" id={id + "-prefijo"}>
+            {prefijo}
+          </span>
           {control}
           {mensajeError}
         </div>
-      ) : control}
+      ) : (
+        control
+      )}
       {extra}
       {textoAyuda}
       {!prefijo && mensajeError}

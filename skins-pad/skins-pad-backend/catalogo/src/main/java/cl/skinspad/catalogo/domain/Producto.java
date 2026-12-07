@@ -31,7 +31,9 @@ import lombok.ToString;
 
 // Publicación de una skin con su vendedor, categoría, precio y datos de desgaste.
 @Entity
-@Table(name = "productos", indexes = @Index(name = "idx_productos_item_inventario", columnList = "item_inventario_id"))
+@Table(
+        name = "productos",
+        indexes = @Index(name = "idx_productos_item_inventario", columnList = "item_inventario_id"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -42,16 +44,22 @@ public class Producto {
     private Long id;
 
     private String vendedorId;
+
     @Column(name = "item_inventario_id")
     private Long inventarioId;
+
     // La columna original conserva la restricción única para las publicaciones que ocupan el ítem.
     @com.fasterxml.jackson.annotation.JsonIgnore
     @Column(name = "inventario_id", unique = true)
     private Long inventarioOcupadoId;
+
     // Guarda la referencia del pago ligado a la reserva o la venta.
     private String reservaPago;
     private Boolean revisionApta;
-    @Column(length=500) private String motivoRechazo;
+
+    @Column(length = 500)
+    private String motivoRechazo;
+
     private String vendedor;
 
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
@@ -89,17 +97,17 @@ public class Producto {
 
     // Las imágenes pertenecen a la publicación y se guardan junto con ella.
     @OneToMany(
-        mappedBy = "producto",
-        cascade = CascadeType.ALL,
-        orphanRemoval = true,
-        fetch = FetchType.EAGER
-    )
+            mappedBy = "producto",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.EAGER)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<ImagenProducto> imagenes = new ArrayList<>();
 
     public boolean permiteRepublicar() {
-        return reservaPago == null && !Boolean.FALSE.equals(revisionApta)
+        return reservaPago == null
+                && !Boolean.FALSE.equals(revisionApta)
                 && EstadoProducto.RETIRADAS.contains(estado);
     }
 

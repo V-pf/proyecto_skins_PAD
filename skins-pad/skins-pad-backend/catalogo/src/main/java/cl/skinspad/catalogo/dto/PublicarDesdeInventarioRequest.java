@@ -8,6 +8,6 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 public record PublicarDesdeInventarioRequest(
-    @NotNull @Positive Long itemId,
-    @NotNull @DecimalMin("1") @DecimalMax("50000000") @Digits(integer = 8, fraction = 0)
-        BigDecimal precio) {}
+        @NotNull @Positive Long itemId,
+        @NotNull @DecimalMin("1") @DecimalMax("50000000") @Digits(integer = 8, fraction = 0)
+                BigDecimal precio) {}

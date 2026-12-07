@@ -32,8 +32,11 @@ export interface VistaOperacion {
 
 export type TipoHistorialUsuario = "todas" | "compras" | "ventas";
 
-export interface ResumenOperacionUsuario extends Pick<Operacion,
-  "id" | "pagoId" | "nombre" | "compradorId" | "vendedorId" | "estado" | "creada"> {
+export interface ResumenOperacionUsuario
+  extends Pick<
+    Operacion,
+    "id" | "pagoId" | "nombre" | "compradorId" | "vendedorId" | "estado" | "creada"
+  > {
   precio: number | null;
   simulado: boolean | null;
 }
@@ -47,11 +50,24 @@ export interface PaginaHistorialUsuario {
 
 export const operacionService = {
   listar: (vista: string, signal?: AbortSignal) =>
-    solicitar<VistaOperacion[]>(`/operaciones?vista=${encodeURIComponent(vista)}`, "GET", undefined, signal),
-  historialUsuario: (id: string, tipo: TipoHistorialUsuario, pagina: number, signal?: AbortSignal) => {
+    solicitar<VistaOperacion[]>(
+      `/operaciones?vista=${encodeURIComponent(vista)}`,
+      "GET",
+      undefined,
+      signal,
+    ),
+  historialUsuario: (
+    id: string,
+    tipo: TipoHistorialUsuario,
+    pagina: number,
+    signal?: AbortSignal,
+  ) => {
     const filtros = new URLSearchParams({ tipo, pagina: String(pagina) });
     return solicitar<PaginaHistorialUsuario>(
-      `/operaciones/usuario/${encodeURIComponent(id)}?${filtros}`, "GET", undefined, signal,
+      `/operaciones/usuario/${encodeURIComponent(id)}?${filtros}`,
+      "GET",
+      undefined,
+      signal,
     );
   },
   actuar: (id: number, accion: string, motivo: string) =>

@@ -7,9 +7,12 @@ export function useReputacion(id: string) {
     const controller = new AbortController();
     setDatos(null);
     setError("");
-    calificacionService.consultar(id, controller.signal).then(setDatos).catch(() => {
-      if (!controller.signal.aborted) setError("No se pudo cargar la reputación.");
-    });
+    calificacionService
+      .consultar(id, controller.signal)
+      .then(setDatos)
+      .catch(() => {
+        if (!controller.signal.aborted) setError("No se pudo cargar la reputación.");
+      });
     return () => controller.abort();
   }, [id]);
   return { datos, error };

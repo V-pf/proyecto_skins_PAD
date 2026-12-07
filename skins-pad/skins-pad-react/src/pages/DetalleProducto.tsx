@@ -11,12 +11,15 @@ import { useCarrito } from "../context/CarritoContext";
 import { useTienda } from "../context/TiendaContext";
 import { useToast } from "../context/ToastContext";
 import type { MetodoCheckout } from "../services/pago.service";
-import { ESTADO_PUBLICACION, DESGASTES, descripcionPublicacionVisible, etiquetaTipo, imagenDe, infoGrado } from "../lib/catalogos";
 import {
-  calcularTotales,
-  formatoCLP,
-  formatoFloat,
-} from "../lib/formato";
+  ESTADO_PUBLICACION,
+  DESGASTES,
+  descripcionPublicacionVisible,
+  etiquetaTipo,
+  imagenDe,
+  infoGrado,
+} from "../lib/catalogos";
+import { calcularTotales, formatoCLP, formatoFloat } from "../lib/formato";
 
 export default function DetalleProducto() {
   const { ejecutar, ocupado } = useOperacion();
@@ -29,18 +32,14 @@ export default function DetalleProducto() {
 
   const [modalAbierto, setModalAbierto] = useState(false);
 
-  const producto = productos.find(
-    (p) => p.id === Number(id),
-  );
+  const producto = productos.find((p) => p.id === Number(id));
 
   if (cargando.productos) return <p className="container py-4">Cargando catálogo…</p>;
   if (!producto) {
     return (
       <div className="container py-5 text-center">
         <h1>Skin no encontrada</h1>
-        <p className="text-body-secondary">
-          Esta publicación no existe o ya no está disponible.
-        </p>
+        <p className="text-body-secondary">Esta publicación no existe o ya no está disponible.</p>
         <Link className="btn btn-primary" to="/catalogo">
           Volver al catálogo
         </Link>
@@ -48,23 +47,34 @@ export default function DetalleProducto() {
     );
   }
 
-  if(producto.estado!=="activa")return <main className="container py-5"><h1>{producto.nombre}</h1><BotonReporte tipo="PUBLICACION" objetivoId={String(producto.id)} propietario={producto.vendedorId}/><p>Publicación {ESTADO_PUBLICACION[producto.estado].texto.toLowerCase()}. Esta skin ya no está disponible para comprar.</p><Link to="/catalogo">Volver al catálogo</Link></main>;
+  if (producto.estado !== "activa")
+    return (
+      <main className="container py-5">
+        <h1>{producto.nombre}</h1>
+        <BotonReporte
+          tipo="PUBLICACION"
+          objetivoId={String(producto.id)}
+          propietario={producto.vendedorId}
+        />
+        <p>
+          Publicación {ESTADO_PUBLICACION[producto.estado].texto.toLowerCase()}. Esta skin ya no
+          está disponible para comprar.
+        </p>
+        <Link to="/catalogo">Volver al catálogo</Link>
+      </main>
+    );
   const grado = infoGrado(producto.grado);
   const desgaste = DESGASTES[producto.desgaste];
   const vendedor = usuarios.find((u) => u.usuario === producto.vendedor);
   const total = calcularTotales(producto.precio).total;
   const descripcion = descripcionPublicacionVisible(producto.descripcion);
   const posicionFloat =
-    producto.float === null
-      ? null
-      : Math.min(100, Math.max(0, producto.float * 100));
+    producto.float === null ? null : Math.min(100, Math.max(0, producto.float * 100));
   // Busca otras publicaciones activas y da prioridad al mismo tipo de skin.
   const relacionados = productos
     .filter((p) => p.estado === "activa" && p.id !== producto.id)
     .sort(
-      (a, b) =>
-        Number(b.tipo === producto.tipo) - Number(a.tipo === producto.tipo) ||
-        a.id - b.id,
+      (a, b) => Number(b.tipo === producto.tipo) - Number(a.tipo === producto.tipo) || a.id - b.id,
     )
     .slice(0, 3);
 
@@ -91,11 +101,14 @@ export default function DetalleProducto() {
       const pago = await pagar([producto.id], metodo);
       setModalAbierto(false);
       navigate("/cliente/compras", {
-        state: { mensaje: pago.estado === "PENDIENTE"
-          ? `El pago #${pago.id} sigue procesándose.`
-          : pago.simulado
-            ? `Pago con tarjeta simulado #${pago.id}. Puedes seguir la custodia en Mis compras.`
-            : `Compra #${pago.id} registrada. Ya está disponible para el vendedor.` },
+        state: {
+          mensaje:
+            pago.estado === "PENDIENTE"
+              ? `El pago #${pago.id} sigue procesándose.`
+              : pago.simulado
+                ? `Pago con tarjeta simulado #${pago.id}. Puedes seguir la custodia en Mis compras.`
+                : `Compra #${pago.id} registrada. Ya está disponible para el vendedor.`,
+        },
       });
     });
   }
@@ -129,7 +142,9 @@ export default function DetalleProducto() {
               </figcaption>
             ) : null}
           </figure>
-          {producto.imagenes?.slice(1).map(i=><img key={i.id} src={i.urlImagen} alt={producto.nombre} className="img-fluid mb-2" />)}
+          {producto.imagenes?.slice(1).map((i) => (
+            <img key={i.id} src={i.urlImagen} alt={producto.nombre} className="img-fluid mb-2" />
+          ))}
           <section className="mt-4" aria-labelledby="tit-vendedor">
             <h2 id="tit-vendedor" className="h6">
               Sobre el vendedor
@@ -146,9 +161,7 @@ export default function DetalleProducto() {
                 <p className="small text-body-secondary mb-0">
                   {
                     productos.filter(
-                      (p) =>
-                        p.vendedor === producto.vendedor &&
-                        p.estado === "activa",
+                      (p) => p.vendedor === producto.vendedor && p.estado === "activa",
                     ).length
                   }{" "}
                   publicaciones activas
@@ -160,22 +173,21 @@ export default function DetalleProducto() {
 
         <div className="col-lg-6">
           <p className="badge-grado mb-2 me-2">{grado.insignia}</p>
-          <BotonReporte tipo="PUBLICACION" objetivoId={String(producto.id)} propietario={producto.vendedorId}/><h1 className="mb-1">
+          <BotonReporte
+            tipo="PUBLICACION"
+            objetivoId={String(producto.id)}
+            propietario={producto.vendedorId}
+          />
+          <h1 className="mb-1">
             {producto.nombre}{" "}
             {producto.stattrak && (
-              <span className="badge text-bg-warning align-middle">
-                StatTrak™
-              </span>
+              <span className="badge text-bg-warning align-middle">StatTrak™</span>
             )}
           </h1>
           {producto.coleccion && (
-            <p className="text-body-secondary mb-3">
-              Colección {producto.coleccion}
-            </p>
+            <p className="text-body-secondary mb-3">Colección {producto.coleccion}</p>
           )}
-          <p className="precio-hero display-6 mb-4">
-            {formatoCLP(producto.precio)}
-          </p>
+          <p className="precio-hero display-6 mb-4">{formatoCLP(producto.precio)}</p>
 
           <dl className="row small mb-4">
             <dt className="col-5">Grado de rareza</dt>
@@ -229,7 +241,12 @@ export default function DetalleProducto() {
                 {formatoCLP(producto.precio)} + 5% de comisión ={" "}
                 <strong>{formatoCLP(total)}</strong>
               </p>
-              <button type="button" className="btn btn-primary" onClick={irAPagar} disabled={ocupado}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={irAPagar}
+                disabled={ocupado}
+              >
                 Ir a pagar
               </button>
             </div>
@@ -241,10 +258,7 @@ export default function DetalleProducto() {
         <h2 id="tit-relacionados" className="mb-3">
           También te puede interesar
         </h2>
-        <ListaProductos
-          productos={relacionados}
-          columnas="row-cols-1 row-cols-sm-3"
-        />
+        <ListaProductos productos={relacionados} columnas="row-cols-1 row-cols-sm-3" />
       </section>
       {modalAbierto && usuario && (
         <ConfirmacionPago
