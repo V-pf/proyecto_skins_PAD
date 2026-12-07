@@ -17,11 +17,18 @@ export default function MisPublicaciones() {
 
   return (
     <div className="container py-4">
-      <Migas items={[{ texto: "Inicio", a: "/" }, { texto: "Mi cuenta", a: "/cliente/panel" }, { texto: "Mis publicaciones" }]} />
+      <Migas
+        items={[
+          { texto: "Inicio", a: "/" },
+          { texto: "Mi cuenta", a: "/cliente/panel" },
+          { texto: "Mis publicaciones" },
+        ]}
+      />
       <h1 className="mb-4">Mis publicaciones</h1>
       {mias.length === 0 ? (
         <p className="text-body-secondary">
-          Todavía no has publicado skins. <Link to="/cliente/inventario">Vende tu primera skin</Link>.
+          Todavía no has publicado skins.{" "}
+          <Link to="/cliente/inventario">Vende tu primera skin</Link>.
         </p>
       ) : (
         <div className="table-responsive">
@@ -43,19 +50,39 @@ export default function MisPublicaciones() {
             <tbody>
               {mias.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.estado === "activa" ? <Link to={`/producto/${p.id}`}>{p.nombre}</Link> : p.nombre}</td>
+                  <td>
+                    {p.estado === "activa" ? (
+                      <Link to={`/producto/${p.id}`}>{p.nombre}</Link>
+                    ) : (
+                      p.nombre
+                    )}
+                  </td>
                   <td>{etiquetaTipo(p.tipo)}</td>
                   <td>{formatoCLP(p.precio)}</td>
                   <td>
-                    <span className={`badge ${ESTADO_PUBLICACION[p.estado].clase}`}>{ESTADO_PUBLICACION[p.estado].texto}</span>
+                    <span className={`badge ${ESTADO_PUBLICACION[p.estado].clase}`}>
+                      {ESTADO_PUBLICACION[p.estado].texto}
+                    </span>
                     {p.motivoRechazo && !esPublicacionTrasladada(p) && (
                       <div className="small text-body-secondary">{p.motivoRechazo}</div>
                     )}
                   </td>
                   <td>
-                    {(p.estado === "activa" || p.estado === "pendiente") && <EditarSkin producto={p}/>}
+                    {(p.estado === "activa" || p.estado === "pendiente") && (
+                      <EditarSkin producto={p} />
+                    )}
                     {(p.estado === "pendiente" || p.estado === "activa") && (
-                      <button type="button" className="btn btn-sm btn-outline-light" onClick={() => window.confirm("¿Retirar esta publicación?") && actualizarProducto(p.id, { estado: "eliminada", motivoRechazo: "Retirada por el vendedor" }).catch(e=>window.alert(e.message))}>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-light"
+                        onClick={() =>
+                          window.confirm("¿Retirar esta publicación?") &&
+                          actualizarProducto(p.id, {
+                            estado: "eliminada",
+                            motivoRechazo: "Retirada por el vendedor",
+                          }).catch((e) => window.alert(e.message))
+                        }
+                      >
                         Retirar
                       </button>
                     )}

@@ -28,37 +28,46 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
 
-    @Mock
-    private UsuarioRepository usuarios;
+    @Mock private UsuarioRepository usuarios;
 
-    @Mock
-    private SesionRepository sesiones;
+    @Mock private SesionRepository sesiones;
 
-    @Mock
-    private PasswordEncoder encoder;
+    @Mock private PasswordEncoder encoder;
 
-    @Mock
-    private CorreoService correo;
+    @Mock private CorreoService correo;
 
     @Mock private cl.skinspad.usuario.repository.MovimientoRepository movimientos;
 
-    @InjectMocks
-    private UsuarioService service;
+    @InjectMocks private UsuarioService service;
 
     @Test
     void registroGuardaElAliasComoEnlaceDePerfil() {
         when(encoder.encode("ClaveDemo123")).thenReturn("hash");
         when(usuarios.save(any(Usuario.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
-        var registro = new RegistroRequest("Camila Torres", "camila", "camila@ejemplo.test",
-                "ClaveDemo123", LocalDate.of(1995, 1, 1), "camila-torres");
+        var registro =
+                new RegistroRequest(
+                        "Camila Torres",
+                        "camila",
+                        "camila@ejemplo.test",
+                        "ClaveDemo123",
+                        LocalDate.of(1995, 1, 1),
+                        "camila-torres");
 
-        assertEquals("https://steamcommunity.com/id/camila-torres", service.registrar(registro).getLinkSteam());
+        assertEquals(
+                "https://steamcommunity.com/id/camila-torres",
+                service.registrar(registro).getLinkSteam());
     }
 
     @Test
     void registroRechazaElPerfilSteamAusente() {
-        var registro = new RegistroRequest("Camila Torres", "camila", "camila@ejemplo.test",
-                "ClaveDemo123", LocalDate.of(1995, 1, 1), " ");
+        var registro =
+                new RegistroRequest(
+                        "Camila Torres",
+                        "camila",
+                        "camila@ejemplo.test",
+                        "ClaveDemo123",
+                        LocalDate.of(1995, 1, 1),
+                        " ");
 
         assertThrows(IllegalArgumentException.class, () -> service.registrar(registro));
     }
@@ -70,15 +79,30 @@ class UsuarioServiceTest {
         when(usuarios.bloquear("u1")).thenReturn(Optional.of(usuario));
         when(usuarios.save(usuario)).thenReturn(usuario);
 
-        var perfil = new PerfilRequest("Camila", usuario.getEmail(),
-                "https://steamcommunity.com/profiles/76561198000000001/");
-        assertEquals("https://steamcommunity.com/profiles/76561198000000001",
+        var perfil =
+                new PerfilRequest(
+                        "Camila",
+                        usuario.getEmail(),
+                        "https://steamcommunity.com/profiles/76561198000000001/");
+        assertEquals(
+                "https://steamcommunity.com/profiles/76561198000000001",
                 service.perfil("u1", perfil).getLinkSteam());
-        assertEquals(perfil.linkSteam().substring(0, perfil.linkSteam().length() - 1),
-                service.perfil("u1", new PerfilRequest("Camila", usuario.getEmail(), null)).getLinkSteam());
-        assertThrows(IllegalArgumentException.class, () ->
-                service.perfil("u1", new PerfilRequest("Camila", usuario.getEmail(), "https://ejemplo.test/id/camila")));
-        assertNull(service.perfil("u1", new PerfilRequest("Camila", usuario.getEmail(), "")).getLinkSteam());
+        assertEquals(
+                perfil.linkSteam().substring(0, perfil.linkSteam().length() - 1),
+                service.perfil("u1", new PerfilRequest("Camila", usuario.getEmail(), null))
+                        .getLinkSteam());
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service.perfil(
+                                "u1",
+                                new PerfilRequest(
+                                        "Camila",
+                                        usuario.getEmail(),
+                                        "https://ejemplo.test/id/camila")));
+        assertNull(
+                service.perfil("u1", new PerfilRequest("Camila", usuario.getEmail(), ""))
+                        .getLinkSteam());
     }
 
     @Test
@@ -114,17 +138,24 @@ class UsuarioServiceTest {
         org.junit.jupiter.api.Assertions.assertNotNull(sesion.getCierre());
     }
 
-    @Test void retiroDuplicadoDescuentaUnaVez(){
-        var monto=new java.math.BigDecimal("500");
-        Usuario u=new Usuario();u.setId("u1");u.setSaldo(monto);
+    @Test
+    void retiroDuplicadoDescuentaUnaVez() {
+        var monto = new java.math.BigDecimal("500");
+        Usuario u = new Usuario();
+        u.setId("u1");
+        u.setSaldo(monto);
         when(usuarios.bloquear("u1")).thenReturn(Optional.of(u));
-        var movimiento=new cl.skinspad.usuario.domain.Movimiento("u1","RETIRO-x",monto,"RETIRO");
-        when(movimientos.findByCuentaAndReferencia("u1","RETIRO-x")).thenReturn(Optional.empty(),Optional.of(movimiento));
-        var solicitud=new cl.skinspad.usuario.dto.MovimientoSaldoRequest(monto,"RETIRO-x");
-        service.mover("u1",solicitud,"RETIRO");service.mover("u1",solicitud,"RETIRO");
-        assertEquals(java.math.BigDecimal.ZERO,u.getSaldo());
+        var movimiento =
+                new cl.skinspad.usuario.domain.Movimiento("u1", "RETIRO-x", monto, "RETIRO");
+        when(movimientos.findByCuentaAndReferencia("u1", "RETIRO-x"))
+                .thenReturn(Optional.empty(), Optional.of(movimiento));
+        var solicitud = new cl.skinspad.usuario.dto.MovimientoSaldoRequest(monto, "RETIRO-x");
+        service.mover("u1", solicitud, "RETIRO");
+        service.mover("u1", solicitud, "RETIRO");
+        assertEquals(java.math.BigDecimal.ZERO, u.getSaldo());
         verify(movimientos).save(org.mockito.ArgumentMatchers.any());
     }
+
     @Test
     void conservaLaVerificacionAlSuspenderLaCuenta() {
         Usuario u = new Usuario();
@@ -133,8 +164,11 @@ class UsuarioServiceTest {
         u.setSuspendido(false);
         when(usuarios.bloquear("u1")).thenReturn(Optional.of(u));
         when(usuarios.save(u)).thenReturn(u);
-        var resultado = service.actualizarEstado("u1",
-            new cl.skinspad.usuario.dto.EstadoUsuarioRequest(true, null, "Revisión administrativa"));
+        var resultado =
+                service.actualizarEstado(
+                        "u1",
+                        new cl.skinspad.usuario.dto.EstadoUsuarioRequest(
+                                true, null, "Revisión administrativa"));
         assertEquals(true, resultado.isVerificado());
         assertEquals(true, resultado.isSuspendido());
         verify(usuarios).save(u);
@@ -150,7 +184,7 @@ class UsuarioServiceTest {
         when(usuarios.bloquear("u1")).thenReturn(Optional.of(manual));
         when(usuarios.save(manual)).thenReturn(manual);
         when(usuarios.bloquearParaVerificacion(java.util.Set.of()))
-            .thenReturn(java.util.List.of(manual, automatica));
+                .thenReturn(java.util.List.of(manual, automatica));
 
         var solicitud = new cl.skinspad.usuario.dto.EstadoUsuarioRequest(null, null, null, true);
         assertEquals(true, service.actualizarEstado("u1", solicitud).isVerificado());

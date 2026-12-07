@@ -11,11 +11,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [aviso, setAviso] = useState<{ mensaje: string; tipo: string } | null>(null);
   const temporizador = useRef<number | undefined>(undefined);
 
-  const mostrar = useCallback((mensaje: string, tipo: "success" | "danger" | "info" = "success") => {
-    setAviso({ mensaje, tipo });
-    window.clearTimeout(temporizador.current);
-    temporizador.current = window.setTimeout(() => setAviso(null), 3500);
-  }, []);
+  const mostrar = useCallback(
+    (mensaje: string, tipo: "success" | "danger" | "info" = "success") => {
+      setAviso({ mensaje, tipo });
+      window.clearTimeout(temporizador.current);
+      temporizador.current = window.setTimeout(() => setAviso(null), 3500);
+    },
+    [],
+  );
 
   return (
     <Ctx.Provider value={{ mostrar }}>

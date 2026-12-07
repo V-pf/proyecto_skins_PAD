@@ -17,7 +17,9 @@ function cargar(archivo, modulos = {}) {
   const exports = {};
   const codigo = ts.transpileModule(fuente, {
     compilerOptions: {
-      jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020,
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
     },
   }).outputText;
   vm.runInNewContext(codigo, {
@@ -46,11 +48,14 @@ test("el botón junto a Gestionar abre el historial de la cuenta seleccionada", 
   const Modal = () => null;
   const Historial = () => null;
   const { default: AdminUsuarios } = cargar("pages/AdminUsuarios.tsx", {
-    react: { ...React, useState(inicial) {
-      const posicion = indice++;
-      if (!estados.has(posicion)) estados.set(posicion, inicial);
-      return [estados.get(posicion), (valor) => estados.set(posicion, valor)];
-    }},
+    react: {
+      ...React,
+      useState(inicial) {
+        const posicion = indice++;
+        if (!estados.has(posicion)) estados.set(posicion, inicial);
+        return [estados.get(posicion), (valor) => estados.set(posicion, valor)];
+      },
+    },
     "../lib/useOperacion": { useOperacion: () => ({}) },
     "../lib/useFormulario": { useFormulario: () => ({ valores: { motivo: "" } }) },
     "../context/AuthContext": { useAuth: () => ({ usuario: { id: "admin" } }) },
@@ -59,8 +64,12 @@ test("el botón junto a Gestionar abre el historial de la cuenta seleccionada", 
     "../components/operaciones/HistorialUsuario": { default: Historial },
   });
   const inicial = AdminUsuarios({ integrado: true });
-  const esBotonHistorial = (e) => e.type === "button" && e.props["aria-label"] === "Ver historial de BioBio";
-  const fila = buscar(inicial, (e) => e.type === "tr" && buscar(e.props.children, esBotonHistorial));
+  const esBotonHistorial = (e) =>
+    e.type === "button" && e.props["aria-label"] === "Ver historial de BioBio";
+  const fila = buscar(
+    inicial,
+    (e) => e.type === "tr" && buscar(e.props.children, esBotonHistorial),
+  );
   assert.ok(buscar(fila, (e) => e.type === "button" && e.props.children === "Gestionar"));
   const boton = buscar(fila, esBotonHistorial);
   assert.equal(boton.props.children, "Historial");
@@ -76,12 +85,30 @@ test("el historial identifica compras y ventas desde la cuenta consultada", () =
   const creada = "2026-11-28T19:00:00Z";
   const datos = {
     filas: [
-      { id: 7, pagoId: 5, nombre: "AWP", compradorId: "u1", vendedorId: "u2",
-        precio: 2000, estado: "COMPLETADA", creada },
-      { id: 4, pagoId: 2, nombre: "AK-47", compradorId: "u2", vendedorId: "u1",
-        precio: null, estado: "REEMBOLSADA", creada },
+      {
+        id: 7,
+        pagoId: 5,
+        nombre: "AWP",
+        compradorId: "u1",
+        vendedorId: "u2",
+        precio: 2000,
+        estado: "COMPLETADA",
+        creada,
+      },
+      {
+        id: 4,
+        pagoId: 2,
+        nombre: "AK-47",
+        compradorId: "u2",
+        vendedorId: "u1",
+        precio: null,
+        estado: "REEMBOLSADA",
+        creada,
+      },
     ],
-    total: 11, pagina: 0, tamano: 10,
+    total: 11,
+    pagina: 0,
+    tamano: 10,
   };
   const { default: Historial } = cargar("components/operaciones/HistorialUsuario.tsx", {
     "../../hooks/useCarga": { useCarga: () => ({ datos }) },

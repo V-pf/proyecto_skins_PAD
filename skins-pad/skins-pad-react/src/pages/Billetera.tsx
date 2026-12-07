@@ -21,7 +21,8 @@ export default function Billetera() {
   const solicitudRecarga = useRef<{ monto: number; id: string } | null>(null);
   const medios = useCarga(pagoService.metodos, METODOS_INICIALES, Boolean(usuario));
   const importeRecarga = Number(montoRecarga);
-  const recargaValida = Number.isInteger(importeRecarga) && importeRecarga >= 1 && importeRecarga <= RECARGA_MAXIMA;
+  const recargaValida =
+    Number.isInteger(importeRecarga) && importeRecarga >= 1 && importeRecarga <= RECARGA_MAXIMA;
   const permiteRecarga = medios.datos.includes("TARJETA");
   const ruta = "/usuarios/" + usuario?.id + "/retiros";
   // Al entrar a la billetera se consulta el historial de retiros de la cuenta.
@@ -49,35 +50,56 @@ export default function Billetera() {
         {medios.error && (
           <p className="text-warning" role="alert">
             No se pudieron consultar los medios de recarga.{" "}
-            <button type="button" className="btn btn-link btn-sm p-0" onClick={() => void medios.recargar()}>
+            <button
+              type="button"
+              className="btn btn-link btn-sm p-0"
+              onClick={() => void medios.recargar()}
+            >
               Reintentar
             </button>
           </p>
         )}
         {permiteRecarga && (
-          <form className="stat-tile mb-4" onSubmit={(e) => {
-            e.preventDefault();
-            if (!recargaValida) return;
-            void ejecutar(async () => {
-              if (solicitudRecarga.current?.monto !== importeRecarga) {
-                solicitudRecarga.current = { monto: importeRecarga, id: crypto.randomUUID() };
-              }
-              await pagoService.recargarConTarjeta(importeRecarga, solicitudRecarga.current.id);
-              solicitudRecarga.current = null;
-              setMontoRecarga("");
-              setAviso(`Se abonaron ${formatoCLP(importeRecarga)} a tu billetera.`);
-              await refrescar();
-            });
-          }}>
+          <form
+            className="stat-tile mb-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!recargaValida) return;
+              void ejecutar(async () => {
+                if (solicitudRecarga.current?.monto !== importeRecarga) {
+                  solicitudRecarga.current = { monto: importeRecarga, id: crypto.randomUUID() };
+                }
+                await pagoService.recargarConTarjeta(importeRecarga, solicitudRecarga.current.id);
+                solicitudRecarga.current = null;
+                setMontoRecarga("");
+                setAviso(`Se abonaron ${formatoCLP(importeRecarga)} a tu billetera.`);
+                await refrescar();
+              });
+            }}
+          >
             <h2 className="h5">Cargar fondos</h2>
-            <p className="small text-body-secondary">Recarga con tarjeta de débito o crédito en modo de prueba, sin cargo bancario.</p>
+            <p className="small text-body-secondary">
+              Recarga con tarjeta de débito o crédito en modo de prueba, sin cargo bancario.
+            </p>
             <div className="d-flex flex-wrap align-items-end gap-2">
               <label>
                 Monto de la recarga (CLP)
-                <input className="form-control" type="number" min="1" max={RECARGA_MAXIMA} step="1"
-                  required value={montoRecarga} onChange={(e) => setMontoRecarga(e.target.value)} />
+                <input
+                  className="form-control"
+                  type="number"
+                  min="1"
+                  max={RECARGA_MAXIMA}
+                  step="1"
+                  required
+                  value={montoRecarga}
+                  onChange={(e) => setMontoRecarga(e.target.value)}
+                />
               </label>
-              <button type="submit" className="btn btn-primary" disabled={ocupado || !recargaValida}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={ocupado || !recargaValida}
+              >
                 Cargar con tarjeta
               </button>
             </div>
@@ -129,8 +151,7 @@ export default function Billetera() {
           <ul>
             {historial.map((r) => (
               <li key={r.id}>
-                Retiro #{r.id} · {fechaCorta(r.fecha.slice(0, 10))} ·{" "}
-                {formatoCLP(r.monto)}
+                Retiro #{r.id} · {fechaCorta(r.fecha.slice(0, 10))} · {formatoCLP(r.monto)}
               </li>
             ))}
           </ul>

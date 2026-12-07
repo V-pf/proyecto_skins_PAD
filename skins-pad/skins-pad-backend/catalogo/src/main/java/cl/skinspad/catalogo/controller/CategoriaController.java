@@ -38,7 +38,9 @@ public class CategoriaController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void eliminar(@PathVariable Long id){service.eliminar(id);}
+    public void eliminar(@PathVariable Long id) {
+        service.eliminar(id);
+    }
 
     @PatchMapping("/{id}/deshabilitar")
     public Categoria deshabilitar(@PathVariable Long id) {

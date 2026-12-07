@@ -5,5 +5,5 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CorreoRepository extends JpaRepository<CorreoPendiente, String> {
-  List<CorreoPendiente> findTop50ByEnviadoFalseOrderByReferencia();
+    List<CorreoPendiente> findTop50ByEnviadoFalseOrderByReferencia();
 }

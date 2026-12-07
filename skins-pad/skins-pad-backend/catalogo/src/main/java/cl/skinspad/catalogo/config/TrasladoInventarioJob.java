@@ -17,26 +17,26 @@ import org.springframework.web.client.ResourceAccessException;
 @RequiredArgsConstructor
 @Slf4j
 public class TrasladoInventarioJob {
-  private final TrasladoInventarioService traslado;
-  private volatile boolean iniciado;
+    private final TrasladoInventarioService traslado;
+    private volatile boolean iniciado;
 
-  @EventListener(ApplicationReadyEvent.class)
-  public void habilitar() {
-    iniciado = true;
-  }
-
-  @Scheduled(fixedDelay = 3000)
-  public void trasladarPendientes() {
-    if (!iniciado) return;
-    for (Long id : traslado.pendientes()) {
-      try {
-        traslado.trasladar(id);
-      } catch (ResourceAccessException e) {
-        log.debug("El traslado se reintentará cuando inventario esté disponible.", e);
-        return;
-      } catch (RuntimeException e) {
-        log.warn("No se pudo trasladar la publicación {}. Se reintentará.", id, e);
-      }
+    @EventListener(ApplicationReadyEvent.class)
+    public void habilitar() {
+        iniciado = true;
     }
-  }
+
+    @Scheduled(fixedDelay = 3000)
+    public void trasladarPendientes() {
+        if (!iniciado) return;
+        for (Long id : traslado.pendientes()) {
+            try {
+                traslado.trasladar(id);
+            } catch (ResourceAccessException e) {
+                log.debug("El traslado se reintentará cuando inventario esté disponible.", e);
+                return;
+            } catch (RuntimeException e) {
+                log.warn("No se pudo trasladar la publicación {}. Se reintentará.", id, e);
+            }
+        }
+    }
 }

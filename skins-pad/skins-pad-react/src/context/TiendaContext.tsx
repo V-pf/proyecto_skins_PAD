@@ -32,11 +32,13 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
   const { datos: usuarios, setDatos: setUsuarios } = listaUsuarios;
   const { datos: categorias } = listaCategorias;
   const { datos: pagos } = listaPagos;
-  const solicitud = useRef({id:crypto.randomUUID(),firma:""});
+  const solicitud = useRef({ id: crypto.randomUUID(), firma: "" });
   async function recargar() {
     await Promise.all([
-      listaProductos.recargar(), listaUsuarios.recargar(),
-      listaCategorias.recargar(), listaPagos.recargar(),
+      listaProductos.recargar(),
+      listaUsuarios.recargar(),
+      listaCategorias.recargar(),
+      listaPagos.recargar(),
     ]);
   }
   const estados = {
@@ -62,8 +64,7 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
   function body(p: Omit<Producto, "id">) {
     const categoriaId =
       p.categoriaId ??
-      categorias.find((c) => c.estadoHabilitada && c.nombre === nombres[p.tipo])
-        ?.id;
+      categorias.find((c) => c.estadoHabilitada && c.nombre === nombres[p.tipo])?.id;
     if (!categoriaId) throw new Error("Categoría no disponible.");
     return {
       ...p,
@@ -81,8 +82,10 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
     pagos,
     recargar,
     cargando: {
-      productos: listaProductos.cargaInicial, usuarios: listaUsuarios.cargaInicial,
-      categorias: listaCategorias.cargaInicial, pagos: listaPagos.cargaInicial,
+      productos: listaProductos.cargaInicial,
+      usuarios: listaUsuarios.cargaInicial,
+      categorias: listaCategorias.cargaInicial,
+      pagos: listaPagos.cargaInicial,
     },
     // Combina los cambios con los datos actuales porque el catálogo recibe la publicación completa.
     async actualizarProducto(id, parche) {
@@ -90,13 +93,14 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
       if (!actual) throw new Error("Producto no encontrado");
       if (parche.estado === "eliminada") {
         await productoService.retirar(id, parche.motivoRechazo ?? "Retirada por el vendedor");
-        setProductos(prev => prev.map(p => p.id === id ? { ...p, ...parche } : p));
+        setProductos((prev) => prev.map((p) => (p.id === id ? { ...p, ...parche } : p)));
         await listaProductos.recargar();
         return;
       }
-      const nuevo = usuario?.rol === "admin" && (parche.estado === "activa" || parche.estado === "rechazada")
-        ? await productoService.cambiarEstado(id, estados[parche.estado], parche.motivoRechazo)
-        : await productoService.actualizar(id, body({ ...actual, ...parche }));
+      const nuevo =
+        usuario?.rol === "admin" && (parche.estado === "activa" || parche.estado === "rechazada")
+          ? await productoService.cambiarEstado(id, estados[parche.estado], parche.motivoRechazo)
+          : await productoService.actualizar(id, body({ ...actual, ...parche }));
       setProductos((prev) => prev.map((p) => (p.id === id ? nuevo : p)));
       await listaProductos.recargar();
     },
@@ -110,7 +114,7 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
     async pagar(ids, metodo) {
       // Si se reintenta la misma compra, se conserva la referencia para consultar el pago ya iniciado.
       const firma = JSON.stringify([usuario?.id, metodo, [...ids].sort((a, b) => a - b)]);
-      if(solicitud.current.firma!==firma)solicitud.current={id:crypto.randomUUID(),firma};
+      if (solicitud.current.firma !== firma) solicitud.current = { id: crypto.randomUUID(), firma };
       const pago = await pagoService.pagar({
         productoIds: ids,
         metodo,
@@ -118,7 +122,7 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
       });
       await refrescar();
       await recargar();
-      if (pago.estado !== "PENDIENTE") solicitud.current = {id:crypto.randomUUID(),firma:""};
+      if (pago.estado !== "PENDIENTE") solicitud.current = { id: crypto.randomUUID(), firma: "" };
       if (pago.estado !== "APROBADO" && pago.estado !== "PENDIENTE") {
         throw new Error("No se pudo completar el pago. Revisa su estado en Mis compras.");
       }
@@ -128,11 +132,14 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
   const cargas = [listaProductos, listaUsuarios, listaCategorias, listaPagos];
   return (
     <Ctx.Provider value={valor}>
-      {cargas.map((carga, indice) => carga.error && (
-        <aside key={indice} className="alert alert-danger">
-          {carga.error} <button onClick={() => void carga.recargar()}>Reintentar</button>
-        </aside>
-      ))}
+      {cargas.map(
+        (carga, indice) =>
+          carga.error && (
+            <aside key={indice} className="alert alert-danger">
+              {carga.error} <button onClick={() => void carga.recargar()}>Reintentar</button>
+            </aside>
+          ),
+      )}
       {children}
     </Ctx.Provider>
   );

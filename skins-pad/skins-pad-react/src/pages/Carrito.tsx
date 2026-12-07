@@ -14,8 +14,7 @@ export default function Carrito() {
   const { ejecutar, ocupado } = useOperacion();
   const { usuario } = useAuth();
   const { pagar, cargando: cargaTienda } = useTienda();
-  const { lineas, totales, cantidadTotal, quitar, vaciar, cargando } =
-    useCarrito();
+  const { lineas, totales, cantidadTotal, quitar, vaciar, cargando } = useCarrito();
   const navigate = useNavigate();
   const [modalAbierto, setModalAbierto] = useState(false);
 
@@ -32,26 +31,31 @@ export default function Carrito() {
     void ejecutar(async () => {
       if (!usuario || lineas.length === 0) return;
       // Primero se registra el pago. Si luego falla el vaciado, se avisa que el pago ya quedó registrado.
-      const pago = await pagar(lineas.map((l) => l.producto.id), metodo);
+      const pago = await pagar(
+        lineas.map((l) => l.producto.id),
+        metodo,
+      );
       try {
         await vaciar();
       } catch {
-        window.alert(
-          "El pago se registró. Revisa el carrito antes de volver a comprar.",
-        );
+        window.alert("El pago se registró. Revisa el carrito antes de volver a comprar.");
       }
       setModalAbierto(false);
       navigate("/cliente/compras", {
-        state: { mensaje: pago.estado === "PENDIENTE"
-          ? `El pago #${pago.id} sigue procesándose.`
-          : pago.simulado
-            ? `Pago con tarjeta simulado #${pago.id}. Puedes seguir la custodia en Mis compras.`
-            : `Compra #${pago.id} pagada. El personal recibirá la skin en custodia.` },
+        state: {
+          mensaje:
+            pago.estado === "PENDIENTE"
+              ? `El pago #${pago.id} sigue procesándose.`
+              : pago.simulado
+                ? `Pago con tarjeta simulado #${pago.id}. Puedes seguir la custodia en Mis compras.`
+                : `Compra #${pago.id} pagada. El personal recibirá la skin en custodia.`,
+        },
       });
     });
   }
 
-  if (usuario && (cargando || cargaTienda.productos)) return <p className="container py-4">Cargando carrito…</p>;
+  if (usuario && (cargando || cargaTienda.productos))
+    return <p className="container py-4">Cargando carrito…</p>;
   return (
     <div className="container py-4">
       <Migas
@@ -82,8 +86,7 @@ export default function Carrito() {
           <div className="table-responsive mb-4">
             <table className="table align-middle">
               <caption>
-                {cantidadTotal} ítem{cantidadTotal === 1 ? "" : "s"} en el
-                carrito
+                {cantidadTotal} ítem{cantidadTotal === 1 ? "" : "s"} en el carrito
               </caption>
               <thead>
                 <tr>
@@ -107,9 +110,7 @@ export default function Carrito() {
                           width={64}
                           height={40}
                         />
-                        <Link to={`/producto/${producto.id}`}>
-                          {producto.nombre}
-                        </Link>
+                        <Link to={`/producto/${producto.id}`}>{producto.nombre}</Link>
                       </div>
                     </td>
                     <td>{DESGASTES[producto.desgaste].nombre}</td>
@@ -134,7 +135,9 @@ export default function Carrito() {
               <button
                 type="button"
                 className="btn btn-sm btn-link p-0"
-                onClick={() => { if (window.confirm("¿Vaciar todo el carrito?")) void ejecutar(vaciar); }}
+                onClick={() => {
+                  if (window.confirm("¿Vaciar todo el carrito?")) void ejecutar(vaciar);
+                }}
               >
                 Vaciar carrito
               </button>
@@ -142,24 +145,16 @@ export default function Carrito() {
             <div className="col-md-5">
               <dl className="row">
                 <dt className="col-7">Subtotal</dt>
-                <dd className="col-5 text-end">
-                  {formatoCLP(totales.subtotal)}
-                </dd>
+                <dd className="col-5 text-end">{formatoCLP(totales.subtotal)}</dd>
                 <dt className="col-7">Comisión de la plataforma (5%)</dt>
-                <dd className="col-5 text-end">
-                  {formatoCLP(totales.comision)}
-                </dd>
+                <dd className="col-5 text-end">{formatoCLP(totales.comision)}</dd>
                 <dt className="col-7 fw-semibold">Total</dt>
-                <dd className="col-5 text-end fw-semibold precio">
-                  {formatoCLP(totales.total)}
-                </dd>
+                <dd className="col-5 text-end fw-semibold precio">{formatoCLP(totales.total)}</dd>
               </dl>
               <button
                 type="button"
                 className="btn btn-primary w-100"
-                disabled={
-                  ocupado || lineas.some((l) => l.producto.estado !== "activa")
-                }
+                disabled={ocupado || lineas.some((l) => l.producto.estado !== "activa")}
                 onClick={irAPagar}
               >
                 Ir a pagar

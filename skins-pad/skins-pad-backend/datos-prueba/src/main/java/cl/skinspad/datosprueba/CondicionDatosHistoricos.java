@@ -13,6 +13,6 @@ public class CondicionDatosHistoricos implements Condition {
         // Las cuentas de prueba se cargan por omisión en el entorno local.
         String direccion = entorno.getProperty("server.address", "");
         return java.util.Set.of("127.0.0.1", "localhost", "::1").contains(direccion)
-            && !entorno.getProperty("spring.datasource.url", "").startsWith("jdbc:h2:mem:");
+                && !entorno.getProperty("spring.datasource.url", "").startsWith("jdbc:h2:mem:");
     }
 }

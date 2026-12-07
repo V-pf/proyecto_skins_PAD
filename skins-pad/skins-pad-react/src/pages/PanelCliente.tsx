@@ -1,7 +1,7 @@
-import {useEffect,useState} from "react";
+import { useEffect, useState } from "react";
 import Mercado from "./Mercado";
-import {solicitar} from "../services/http";
-import type {Pago} from "../lib/api";
+import { solicitar } from "../services/http";
+import type { Pago } from "../lib/api";
 import { Link, useLocation } from "react-router-dom";
 import ListaProductos from "../components/ListaProductos";
 import Migas from "../components/Migas";
@@ -11,30 +11,47 @@ import { useTienda } from "../context/TiendaContext";
 import { ESTADO_PUBLICACION, esPublicacionTrasladada } from "../lib/catalogos";
 import { fechaCorta, formatoCLP, nombreMedioPago } from "../lib/formato";
 
-
 export default function PanelCliente() {
   const { usuario, refrescar } = useAuth();
   const { pagos, productos, cargando } = useTienda();
   const { cantidadTotal, items, cargando: cargandoCarrito } = useCarrito();
-  const [ventas,setVentas]=useState<Pago[]>([]);
-  const [errorVentas,setErrorVentas]=useState("");
-  useEffect(() => { void refrescar(); }, [refrescar]);
+  const [ventas, setVentas] = useState<Pago[]>([]);
+  const [errorVentas, setErrorVentas] = useState("");
+  useEffect(() => {
+    void refrescar();
+  }, [refrescar]);
   // Recarga las ventas propias cuando cambia la cuenta o se actualizan los pagos.
-  useEffect(()=>{let activo=true;solicitar<Pago[]>("/pagos/mis-ventas").then(v=>{if(activo)setVentas(v)}).catch(e=>{if(activo)setErrorVentas(e.message)});return ()=>{activo=false}},[usuario?.id,pagos]);
+  useEffect(() => {
+    let activo = true;
+    solicitar<Pago[]>("/pagos/mis-ventas")
+      .then((v) => {
+        if (activo) setVentas(v);
+      })
+      .catch((e) => {
+        if (activo) setErrorVentas(e.message);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [usuario?.id, pagos]);
   const ubicacion = useLocation();
   const mensaje = (ubicacion.state as { mensaje?: string } | null)?.mensaje;
 
   if (!usuario) return null; // RutaProtegida ya redirige; esto es solo para TypeScript
 
-  if (cargando.pagos || cargando.productos || cargandoCarrito) return <p className="container py-4">Cargando cuenta…</p>;
+  if (cargando.pagos || cargando.productos || cargandoCarrito)
+    return <p className="container py-4">Cargando cuenta…</p>;
   // Separa los pagos de la cuenta para calcular el resumen de compras.
   const misPagos = pagos.filter((p) => p.usuarioId === usuario.id);
   const compras = misPagos.filter((p) => p.estado === "APROBADO").length;
   const pendientes = misPagos.filter((p) => p.estado === "PENDIENTE").length;
   const enCarrito = new Set(items.map((i) => i.productoId));
-  const avisosPublicaciones = productos.filter((p) =>
-    p.vendedorId === usuario.id && p.motivoRechazo &&
-    (p.estado === "eliminada" || p.estado === "rechazada") && !esPublicacionTrasladada(p),
+  const avisosPublicaciones = productos.filter(
+    (p) =>
+      p.vendedorId === usuario.id &&
+      p.motivoRechazo &&
+      (p.estado === "eliminada" || p.estado === "rechazada") &&
+      !esPublicacionTrasladada(p),
   );
   const recomendados = productos
     // Sugiere publicaciones activas de otros vendedores que todavía no están en el carrito.
@@ -52,9 +69,13 @@ export default function PanelCliente() {
       <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
         <div>
           <h1 className="mb-1">Hola, {usuario.usuario}</h1>
-          <p className="text-body-secondary mb-0">Aquí ves el resumen de tu actividad en Skins PAD.</p>
+          <p className="text-body-secondary mb-0">
+            Aquí ves el resumen de tu actividad en Skins PAD.
+          </p>
         </div>
-        <span className={`badge align-self-center ${usuario.verificado ? "text-bg-success" : "text-bg-secondary"}`}>
+        <span
+          className={`badge align-self-center ${usuario.verificado ? "text-bg-success" : "text-bg-secondary"}`}
+        >
           {usuario.verificado ? "Cuenta verificada" : "Cuenta sin verificar"}
         </span>
       </div>
@@ -86,10 +107,15 @@ export default function PanelCliente() {
       </div>
       {avisosPublicaciones.map((p) => (
         <p key={p.id} className="alert alert-warning">
-          <strong>Publicación de venta</strong> · «{p.nombre}» · {ESTADO_PUBLICACION[p.estado].texto}. {p.motivoRechazo}
+          <strong>Publicación de venta</strong> · «{p.nombre}» ·{" "}
+          {ESTADO_PUBLICACION[p.estado].texto}. {p.motivoRechazo}
         </p>
       ))}
-      {errorVentas?<p role="alert">{errorVentas}</p>:<Mercado ventas={ventas} vendedorId={usuario.id}/>}
+      {errorVentas ? (
+        <p role="alert">{errorVentas}</p>
+      ) : (
+        <Mercado ventas={ventas} vendedorId={usuario.id} />
+      )}
       <section aria-labelledby="tit-actividad" className="mb-5">
         <h2 id="tit-actividad" className="h5">
           Actividad reciente
@@ -113,7 +139,7 @@ export default function PanelCliente() {
               {misPagos.slice(0, 3).map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <time dateTime={p.fecha}>{fechaCorta(p.fecha.slice(0,10))}</time>
+                    <time dateTime={p.fecha}>{fechaCorta(p.fecha.slice(0, 10))}</time>
                   </td>
                   <td>Compra · {nombreMedioPago(p.metodo)}</td>
                   <td>{formatoCLP(p.montoTotal)}</td>

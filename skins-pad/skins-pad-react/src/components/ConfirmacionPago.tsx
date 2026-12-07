@@ -41,7 +41,11 @@ export default function ConfirmacionPago({ saldo, total, ocupado, onCerrar, onCo
             onClick={() => onConfirmar(seleccion)}
             disabled={ocupado || saldoInsuficiente}
           >
-            {ocupado ? "Procesando…" : pagaConSaldo ? "Pagar con saldo" : "Simular pago con tarjeta"}
+            {ocupado
+              ? "Procesando…"
+              : pagaConSaldo
+                ? "Pagar con saldo"
+                : "Simular pago con tarjeta"}
           </button>
         </>
       }
@@ -71,21 +75,36 @@ export default function ConfirmacionPago({ saldo, total, ocupado, onCerrar, onCo
           </label>
         </fieldset>
       )}
-      {cargando && <p className="small text-body-secondary" role="status">Cargando medios de pago…</p>}
+      {cargando && (
+        <p className="small text-body-secondary" role="status">
+          Cargando medios de pago…
+        </p>
+      )}
       {error && (
         <p className="small text-warning">
           No se pudieron consultar los medios de pago.{" "}
-          <button type="button" className="btn btn-link btn-sm p-0" disabled={ocupado} onClick={() => void recargar()}>
+          <button
+            type="button"
+            className="btn btn-link btn-sm p-0"
+            disabled={ocupado}
+            onClick={() => void recargar()}
+          >
             Reintentar
           </button>
         </p>
       )}
       {pagaConSaldo ? (
-        <p>Saldo disponible en tu billetera <strong>{formatoCLP(saldo)}</strong></p>
+        <p>
+          Saldo disponible en tu billetera <strong>{formatoCLP(saldo)}</strong>
+        </p>
       ) : (
-        <p className="small text-body-secondary">La autorización con tarjeta se simula para probar la compra.</p>
+        <p className="small text-body-secondary">
+          La autorización con tarjeta se simula para probar la compra.
+        </p>
       )}
-      {saldoInsuficiente && <p className="small text-warning">El saldo de tu billetera no alcanza para este total.</p>}
+      {saldoInsuficiente && (
+        <p className="small text-warning">El saldo de tu billetera no alcanza para este total.</p>
+      )}
       <p className="small text-body-secondary mb-0">
         Total a pagar <strong>{formatoCLP(total)}</strong>
       </p>

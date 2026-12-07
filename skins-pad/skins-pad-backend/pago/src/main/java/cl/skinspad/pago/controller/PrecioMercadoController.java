@@ -10,14 +10,14 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/mercado/precios")
 @RequiredArgsConstructor
 public class PrecioMercadoController {
-  private final HistorialPreciosService service;
+    private final HistorialPreciosService service;
 
-  @GetMapping
-  public List<HistorialPreciosService.Punto> consultar(
-      @RequestParam String nombre,
-      @RequestParam(defaultValue = "30") int dias,
-      @RequestParam(required = false) String desgaste,
-      @RequestParam(required = false) Boolean stattrak) {
-    return service.consultar(nombre, dias, desgaste, stattrak);
-  }
+    @GetMapping
+    public List<HistorialPreciosService.Punto> consultar(
+            @RequestParam String nombre,
+            @RequestParam(defaultValue = "30") int dias,
+            @RequestParam(required = false) String desgaste,
+            @RequestParam(required = false) Boolean stattrak) {
+        return service.consultar(nombre, dias, desgaste, stattrak);
+    }
 }

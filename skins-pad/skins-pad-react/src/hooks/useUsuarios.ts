@@ -12,7 +12,9 @@ export function useUsuarios(usuario: Usuario | null) {
   const id = usuario?.id;
   const rol = usuario?.rol;
   // Administración carga el listado de cuentas. Las demás pantallas usan los datos públicos.
-  const cargar = useCallback((signal: AbortSignal) =>
-    usuarioService.listar(rol === "admin", signal), [id, rol, perfil]);
+  const cargar = useCallback(
+    (signal: AbortSignal) => usuarioService.listar(rol === "admin", signal),
+    [id, rol, perfil],
+  );
   return useCarga(cargar, VACIO, !estadisticas);
 }

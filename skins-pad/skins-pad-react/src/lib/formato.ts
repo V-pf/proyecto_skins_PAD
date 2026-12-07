@@ -11,7 +11,7 @@ export const MEDIOS_DE_PAGO = [
 ] as const;
 
 export function nombreMedioPago(metodo: string): string {
-  return MEDIOS_DE_PAGO.find(medio => medio.id === metodo)?.nombre ?? "Otro medio";
+  return MEDIOS_DE_PAGO.find((medio) => medio.id === metodo)?.nombre ?? "Otro medio";
 }
 
 export function formatoFloat(f: number | null): string {
@@ -36,7 +36,11 @@ export function hoyISO(): string {
 export const COMISION = 0.05;
 
 // Calcula la comisión en pesos enteros y la suma al subtotal.
-export function calcularTotales(subtotal: number): { subtotal: number; comision: number; total: number } {
+export function calcularTotales(subtotal: number): {
+  subtotal: number;
+  comision: number;
+  total: number;
+} {
   const comision = Math.floor(subtotal * COMISION);
   return { subtotal, comision, total: subtotal + comision };
 }

@@ -10,14 +10,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ItemInventarioRepository extends JpaRepository<ItemInventario, Long> {
-  List<ItemInventario> findByUsuarioIdOrderById(String usuarioId);
-  List<ItemInventario> findByAssetIdStartingWith(String prefijo);
+    List<ItemInventario> findByUsuarioIdOrderById(String usuarioId);
 
-  @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("select i from ItemInventario i where i.id = :id")
-  Optional<ItemInventario> bloquear(@Param("id") Long id);
+    List<ItemInventario> findByAssetIdStartingWith(String prefijo);
 
-  Optional<ItemInventario> findByUsuarioIdAndAssetId(String usuarioId, String assetId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from ItemInventario i where i.id = :id")
+    Optional<ItemInventario> bloquear(@Param("id") Long id);
 
-  Optional<ItemInventario> findFirstByUsuarioIdAndAssetIdStartingWithOrderById(String usuarioId, String prefijo);
+    Optional<ItemInventario> findByUsuarioIdAndAssetId(String usuarioId, String assetId);
+
+    Optional<ItemInventario> findFirstByUsuarioIdAndAssetIdStartingWithOrderById(
+            String usuarioId, String prefijo);
 }

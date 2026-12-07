@@ -30,7 +30,9 @@ import lombok.ToString;
 
 // Registro de un cobro con su comprador, método, monto, estado y skins incluidas.
 @Entity
-@Table(name = "pagos", uniqueConstraints = @jakarta.persistence.UniqueConstraint(columnNames="pedidoId"))
+@Table(
+        name = "pagos",
+        uniqueConstraints = @jakarta.persistence.UniqueConstraint(columnNames = "pedidoId"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -39,22 +41,40 @@ public class Pago {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private Boolean custodia;
     private Boolean simulado;
     private String etapaCustodia;
-    @Column(length=500) private String errorCustodia;
+
+    @Column(length = 500)
+    private String errorCustodia;
 
     @JsonIgnore
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @Setter(AccessLevel.NONE)
-    @org.hibernate.annotations.BatchSize(size=100)
+    @org.hibernate.annotations.BatchSize(size = 100)
     @OneToMany(mappedBy = "pago", cascade = CascadeType.PERSIST, fetch = FetchType.EAGER)
     @OrderBy("id")
     private List<Operacion> operaciones = new ArrayList<>();
 
-    public Pago(Long id,String pedidoId,String usuarioId,BigDecimal montoTotal,MetodoPago metodo,EstadoPago estado,String referenciaExterna,LocalDateTime fecha){
-        this.id=id;this.pedidoId=pedidoId;this.usuarioId=usuarioId;this.montoTotal=montoTotal;this.metodo=metodo;this.estado=estado;this.referenciaExterna=referenciaExterna;this.fecha=fecha;
+    public Pago(
+            Long id,
+            String pedidoId,
+            String usuarioId,
+            BigDecimal montoTotal,
+            MetodoPago metodo,
+            EstadoPago estado,
+            String referenciaExterna,
+            LocalDateTime fecha) {
+        this.id = id;
+        this.pedidoId = pedidoId;
+        this.usuarioId = usuarioId;
+        this.montoTotal = montoTotal;
+        this.metodo = metodo;
+        this.estado = estado;
+        this.referenciaExterna = referenciaExterna;
+        this.fecha = fecha;
     }
 
     @Column(nullable = false, length = 80)
@@ -76,6 +96,7 @@ public class Pago {
 
     @Column(length = 200)
     private String referenciaExterna;
+
     private Integer cuotas;
     // Marca que se completaron los abonos a los vendedores y se solicitó el envío del recibo.
     private Boolean liquidado;

@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-} from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
 import type { Usuario } from "../types";
 import { ErrorAPI, fallo } from "../lib/api";
@@ -23,11 +17,7 @@ export interface DatosRegistro {
 interface Auth {
   usuario: Usuario | null;
   /** Devuelve null si salió bien, o el mensaje de error. */
-  ingresar: (
-    identificador: string,
-    clave: string,
-    recordar: boolean,
-  ) => Promise<string | null>;
+  ingresar: (identificador: string, clave: string, recordar: boolean) => Promise<string | null>;
   registrar: (datos: DatosRegistro) => Promise<string | null>;
   salir: () => Promise<void>;
   refrescar: () => Promise<void>;
@@ -73,11 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refrescar]);
   // La opción «recordar» decide dónde se guarda el token tras iniciar sesión.
-  async function ingresar(
-    identificador: string,
-    clave: string,
-    recordar: boolean,
-  ) {
+  async function ingresar(identificador: string, clave: string, recordar: boolean) {
     try {
       const r = await authService.ingresar(identificador, clave, recordar);
       guardarSesion(r.token, recordar);

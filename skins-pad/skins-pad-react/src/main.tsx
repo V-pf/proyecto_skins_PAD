@@ -22,5 +22,5 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
         </TiendaProvider>
       </AuthProvider>
     </BrowserRouter>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

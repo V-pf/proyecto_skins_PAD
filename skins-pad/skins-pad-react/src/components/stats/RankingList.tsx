@@ -1,5 +1,5 @@
-import type { Rank } from '../../lib/stats/types';
-import { money, number } from '../../lib/stats/format';
+import type { Rank } from "../../lib/stats/types";
+import { money, number } from "../../lib/stats/format";
 export function RankingList({ items }: { items: Rank[] }) {
   return (
     <ol className="stats-ranking">
@@ -9,9 +9,14 @@ export function RankingList({ items }: { items: Rank[] }) {
           {rank.image && <img src={rank.image} alt="" loading="lazy" width={48} height={40} />}
           <div>
             <strong>{rank.label}</strong>
-            <span>{number(rank.units)} {rank.units === 1 ? 'skin' : 'skins'}</span>
+            <span>
+              {number(rank.units)} {rank.units === 1 ? "skin" : "skins"}
+            </span>
           </div>
-          <b>{money(rank.income)}<small>sin comisión</small></b>
+          <b>
+            {money(rank.income)}
+            <small>sin comisión</small>
+          </b>
         </li>
       ))}
     </ol>

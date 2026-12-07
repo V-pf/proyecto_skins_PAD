@@ -27,43 +27,41 @@ export default function EditarSkin({ producto: p }: { producto: Producto }) {
           });
         }}
       >
-        {!p.inventarioId && <>
-        <label>
-          Nombre
-          <input
-            required
-            maxLength={160}
-            className="form-control"
-            name="nombre"
-            defaultValue={p.nombre}
-          />
-        </label>
-        <label>
-          Descripción
-          <textarea
-            maxLength={1500}
-            className="form-control"
-            name="descripcion"
-            defaultValue={descripcionPublicacionVisible(p.descripcion)}
-          />
-        </label>
-        <label>
-          Categoría
-          <select
-            name="categoria"
-            className="form-select"
-            defaultValue={p.categoriaId}
-          >
-            {categorias
-              .filter((c) => c.estadoHabilitada)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-          </select>
-        </label>
-        </>}
+        {!p.inventarioId && (
+          <>
+            <label>
+              Nombre
+              <input
+                required
+                maxLength={160}
+                className="form-control"
+                name="nombre"
+                defaultValue={p.nombre}
+              />
+            </label>
+            <label>
+              Descripción
+              <textarea
+                maxLength={1500}
+                className="form-control"
+                name="descripcion"
+                defaultValue={descripcionPublicacionVisible(p.descripcion)}
+              />
+            </label>
+            <label>
+              Categoría
+              <select name="categoria" className="form-select" defaultValue={p.categoriaId}>
+                {categorias
+                  .filter((c) => c.estadoHabilitada)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </>
+        )}
         <label>
           Precio CLP
           <input
@@ -84,10 +82,7 @@ export default function EditarSkin({ producto: p }: { producto: Producto }) {
       </form>
     </>
   ) : (
-    <button
-      className="btn btn-sm btn-outline-light"
-      onClick={() => setAbierto(true)}
-    >
+    <button className="btn btn-sm btn-outline-light" onClick={() => setAbierto(true)}>
       Editar
     </button>
   );

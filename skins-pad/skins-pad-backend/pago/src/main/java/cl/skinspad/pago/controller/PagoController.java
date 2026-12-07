@@ -19,13 +19,49 @@ public class PagoController {
     private final cl.skinspad.pago.escrow.CustodiaCheckout custodia;
     private final cl.skinspad.pago.service.CheckoutService checkout;
     private final cl.skinspad.pago.escrow.OperacionRepository operaciones;
-    @GetMapping("/mis-ventas") public List<cl.skinspad.pago.service.CheckoutService.Venta> ventas(@RequestHeader("X-Skins-Usuario") String id){
-        var resultado=new java.util.ArrayList<>(checkout.ventas(id));
-        var grupos=operaciones.findVentasLiquidadasDeVendedor(id).stream().collect(java.util.stream.Collectors.groupingBy(cl.skinspad.pago.escrow.Operacion::getPagoId));
-        grupos.forEach((pagoId,lineas)->resultado.add(new cl.skinspad.pago.service.CheckoutService.Venta(pagoId,lineas.stream().map(cl.skinspad.pago.escrow.Operacion::getCompletada).max(java.util.Comparator.naturalOrder()).orElseThrow().atZone(java.time.ZoneId.of("America/Santiago")).toLocalDateTime(),EstadoPago.APROBADO,lineas.stream().map(cl.skinspad.pago.escrow.Operacion::getProductoId).toList(),lineas.stream().collect(java.util.stream.Collectors.toMap(cl.skinspad.pago.escrow.Operacion::getProductoId,cl.skinspad.pago.escrow.Operacion::getPrecio)))));
+
+    @GetMapping("/mis-ventas")
+    public List<cl.skinspad.pago.service.CheckoutService.Venta> ventas(
+            @RequestHeader("X-Skins-Usuario") String id) {
+        var resultado = new java.util.ArrayList<>(checkout.ventas(id));
+        var grupos =
+                operaciones.findVentasLiquidadasDeVendedor(id).stream()
+                        .collect(
+                                java.util.stream.Collectors.groupingBy(
+                                        cl.skinspad.pago.escrow.Operacion::getPagoId));
+        grupos.forEach(
+                (pagoId, lineas) ->
+                        resultado.add(
+                                new cl.skinspad.pago.service.CheckoutService.Venta(
+                                        pagoId,
+                                        lineas.stream()
+                                                .map(
+                                                        cl.skinspad.pago.escrow.Operacion
+                                                                ::getCompletada)
+                                                .max(java.util.Comparator.naturalOrder())
+                                                .orElseThrow()
+                                                .atZone(java.time.ZoneId.of("America/Santiago"))
+                                                .toLocalDateTime(),
+                                        EstadoPago.APROBADO,
+                                        lineas.stream()
+                                                .map(
+                                                        cl.skinspad.pago.escrow.Operacion
+                                                                ::getProductoId)
+                                                .toList(),
+                                        lineas.stream()
+                                                .collect(
+                                                        java.util.stream.Collectors.toMap(
+                                                                cl.skinspad.pago.escrow.Operacion
+                                                                        ::getProductoId,
+                                                                cl.skinspad.pago.escrow.Operacion
+                                                                        ::getPrecio)))));
         return resultado;
     }
-    @GetMapping public List<Pago> listar(){return checkout.listar();}
+
+    @GetMapping
+    public List<Pago> listar() {
+        return checkout.listar();
+    }
 
     @GetMapping("/metodos")
     public List<MetodoPago> metodosDisponibles() {
@@ -33,11 +69,18 @@ public class PagoController {
     }
 
     // La compra toma el identificador del comprador que entrega el gateway.
-    @PostMapping("/checkout") @ResponseStatus(HttpStatus.CREATED)
-    public Pago checkout(@RequestHeader("X-Skins-Usuario") String id,@Valid @RequestBody CheckoutRequest r){return custodia.iniciar(id,r);}
+    @PostMapping("/checkout")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Pago checkout(
+            @RequestHeader("X-Skins-Usuario") String id, @Valid @RequestBody CheckoutRequest r) {
+        return custodia.iniciar(id, r);
+    }
+
     @PostMapping("/recargas")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void recargar(@RequestHeader("X-Skins-Usuario") String id, @Valid @RequestBody RecargaTarjetaRequest r) {
+    public void recargar(
+            @RequestHeader("X-Skins-Usuario") String id,
+            @Valid @RequestBody RecargaTarjetaRequest r) {
         recargas.cargar(id, r);
     }
 

@@ -22,8 +22,12 @@ public class TokensJwt {
     private static final String AUDIENCIA = cl.skinspad.seguridad.VerificadorJwt.AUDIENCIA;
 
     public TokensJwt(@Value("${SKINS_JWT_PRIVATE_JWK:}") String jwk) throws Exception {
-        clave = jwk.isBlank() ? new RSAKeyGenerator(2048).keyIDFromThumbprint(true).generate() : RSAKey.parse(jwk);
-        if (!clave.isPrivate() || clave.size() < 2048) throw new IllegalArgumentException("Clave RSA privada inválida");
+        clave =
+                jwk.isBlank()
+                        ? new RSAKeyGenerator(2048).keyIDFromThumbprint(true).generate()
+                        : RSAKey.parse(jwk);
+        if (!clave.isPrivate() || clave.size() < 2048)
+            throw new IllegalArgumentException("Clave RSA privada inválida");
     }
 
     public Map<String, Object> clavesPublicas() {
@@ -32,10 +36,20 @@ public class TokensJwt {
 
     public String emitir(Usuario usuario, String sesion) {
         Instant ahora = Instant.now();
-        var claims = new JWTClaimsSet.Builder().issuer(EMISOR).audience(AUDIENCIA)
-            .subject(usuario.getId()).claim("sid", sesion).claim("rol", usuario.getRol().name())
-            .issueTime(Date.from(ahora)).expirationTime(Date.from(ahora.plusSeconds(900))).build();
-        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(clave.getKeyID()).build(), claims);
+        var claims =
+                new JWTClaimsSet.Builder()
+                        .issuer(EMISOR)
+                        .audience(AUDIENCIA)
+                        .subject(usuario.getId())
+                        .claim("sid", sesion)
+                        .claim("rol", usuario.getRol().name())
+                        .issueTime(Date.from(ahora))
+                        .expirationTime(Date.from(ahora.plusSeconds(900)))
+                        .build();
+        var jwt =
+                new SignedJWT(
+                        new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(clave.getKeyID()).build(),
+                        claims);
         try {
             jwt.sign(new RSASSASigner(clave));
             return jwt.serialize();
@@ -50,10 +64,12 @@ public class TokensJwt {
             var jwt = SignedJWT.parse(bearer.substring(7));
             var c = jwt.getJWTClaimsSet();
             if (!JWSAlgorithm.RS256.equals(jwt.getHeader().getAlgorithm())
-                || !jwt.verify(new RSASSAVerifier(clave.toPublicJWK()))
-                || !EMISOR.equals(c.getIssuer()) || !List.of(AUDIENCIA).equals(c.getAudience())
-                || c.getExpirationTime() == null || !c.getExpirationTime().after(new Date())
-                || c.getStringClaim("sid") == null) throw invalido();
+                    || !jwt.verify(new RSASSAVerifier(clave.toPublicJWK()))
+                    || !EMISOR.equals(c.getIssuer())
+                    || !List.of(AUDIENCIA).equals(c.getAudience())
+                    || c.getExpirationTime() == null
+                    || !c.getExpirationTime().after(new Date())
+                    || c.getStringClaim("sid") == null) throw invalido();
             return c.getStringClaim("sid");
         } catch (java.text.ParseException | JOSEException e) {
             throw invalido();

@@ -10,12 +10,11 @@ export default function PerfilPublico() {
   const cuenta = usuarios.find((u) => u.id === id);
   if (!cuenta) return <p>Perfil no encontrado.</p>;
   // El perfil público muestra las publicaciones activas del vendedor.
-  const activas = productos.filter(
-    (p) => p.vendedorId === id && p.estado === "activa",
-  );
+  const activas = productos.filter((p) => p.vendedorId === id && p.estado === "activa");
   return (
     <main className="container py-4">
-      <h1>{cuenta.usuario}</h1><BotonReporte tipo="USUARIO" objetivoId={cuenta.id} propietario={cuenta.id}/>
+      <h1>{cuenta.usuario}</h1>
+      <BotonReporte tipo="USUARIO" objetivoId={cuenta.id} propietario={cuenta.id} />
       <ReputacionVendedor id={cuenta.id} mostrarResenas />
       {cuenta.verificado && <p>Cliente verificado</p>}
       <h2 className="h5">Publicaciones activas ({activas.length})</h2>

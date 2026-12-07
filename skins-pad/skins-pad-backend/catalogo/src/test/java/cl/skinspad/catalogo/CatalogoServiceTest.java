@@ -22,17 +22,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CatalogoServiceTest {
 
-    @Mock
-    private ProductoRepository productos;
+    @Mock private ProductoRepository productos;
 
-    @Mock
-    private CategoriaRepository categorias;
+    @Mock private CategoriaRepository categorias;
 
-    @Mock
-    private ImagenProductoRepository imagenes;
+    @Mock private ImagenProductoRepository imagenes;
 
-    @InjectMocks
-    private CatalogoService service;
+    @InjectMocks private CatalogoService service;
 
     private Producto producto;
 
@@ -57,9 +53,8 @@ class CatalogoServiceTest {
     @Test
     void rechazaPrecioNoPositivoDesdeElServicio() {
         assertThrows(
-            IllegalArgumentException.class,
-            () -> service.actualizarPrecio(1L, BigDecimal.ZERO)
-        );
+                IllegalArgumentException.class,
+                () -> service.actualizarPrecio(1L, BigDecimal.ZERO));
     }
 
     @Test
@@ -72,18 +67,22 @@ class CatalogoServiceTest {
         assertEquals(EstadoProducto.ELIMINADO, producto.getEstado());
         assertEquals("Prueba docente", producto.getMotivoRechazo());
     }
+
     @Test
     void noRetiraUnaPublicacionReservada() {
         producto.setReservaPago("compra-1");
         when(productos.bloquear(1L)).thenReturn(Optional.of(producto));
-        assertThrows(IllegalStateException.class, () -> service.eliminarProducto(1L, "Retiro", false));
+        assertThrows(
+                IllegalStateException.class, () -> service.eliminarProducto(1L, "Retiro", false));
         assertEquals(EstadoProducto.ACTIVO, producto.getEstado());
     }
+
     @Test
     void noRetiraUnaSkinVendida() {
         producto.setEstado(EstadoProducto.VENDIDO);
         when(productos.bloquear(1L)).thenReturn(Optional.of(producto));
-        assertThrows(IllegalStateException.class, () -> service.eliminarProducto(1L, "Retiro", false));
+        assertThrows(
+                IllegalStateException.class, () -> service.eliminarProducto(1L, "Retiro", false));
         assertEquals(EstadoProducto.VENDIDO, producto.getEstado());
     }
 }

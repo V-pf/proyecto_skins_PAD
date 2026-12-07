@@ -12,7 +12,7 @@ export const DESGASTES = [
 export interface Rango {
   min: number | null;
   max: number | null;
-  desgaste?: typeof DESGASTES[number];
+  desgaste?: (typeof DESGASTES)[number];
 }
 
 const formatoFloat = new Intl.NumberFormat("es-CL", { maximumSignificantDigits: 17 });
@@ -43,17 +43,26 @@ export default function FiltroRango({ tipo, limite, rango, cambiar }: Props) {
   const min = rango.min ?? 0;
   const max = rango.max ?? tope;
   const fondo = esFloat
-    ? "linear-gradient(to right, " + DESGASTES.map(({ min, max, color }) => color + " " + min * 100 + "% " + max * 100 + "%").join(", ") + ")"
+    ? "linear-gradient(to right, " +
+      DESGASTES.map(({ min, max, color }) => color + " " + min * 100 + "% " + max * 100 + "%").join(
+        ", ",
+      ) +
+      ")"
     : "var(--linea)";
 
   function validar(extremo: "min" | "max", texto: string) {
     const valor = leerNumero(texto, esFloat);
     if (valor === null) return { valor, error: "" };
     if (!Number.isFinite(valor) || (esFloat ? valor > 1 : !Number.isSafeInteger(valor))) {
-      return { valor, error: esFloat ? "Ingresa un valor entre 0 y 1." : "Ingresa un monto válido en pesos." };
+      return {
+        valor,
+        error: esFloat ? "Ingresa un valor entre 0 y 1." : "Ingresa un monto válido en pesos.",
+      };
     }
-    if ((extremo === "min" && rango.max !== null && valor > rango.max) ||
-        (extremo === "max" && valor < min)) {
+    if (
+      (extremo === "min" && rango.max !== null && valor > rango.max) ||
+      (extremo === "max" && valor < min)
+    ) {
       return { valor, error: "El mínimo no puede superar al máximo." };
     }
     return { valor, error: "" };
@@ -68,20 +77,29 @@ export default function FiltroRango({ tipo, limite, rango, cambiar }: Props) {
       <legend>{esFloat ? "Desgaste (float)" : "Precio (CLP)"}</legend>
       <div className="filtro-rango">
         <div className="filtro-rango-pista" style={{ background: fondo }} aria-hidden="true">
-          <div className="filtro-rango-seleccion" style={{
-            left: min / tope * 100 + "%",
-            right: (1 - max / tope) * 100 + "%",
-          }} />
+          <div
+            className="filtro-rango-seleccion"
+            style={{
+              left: (min / tope) * 100 + "%",
+              right: (1 - max / tope) * 100 + "%",
+            }}
+          />
         </div>
         {(["min", "max"] as const).map((extremo) => (
           <input
             key={extremo}
             className="filtro-rango-barra"
             type="range"
-            aria-label={(esFloat ? "Desgaste " : "Precio ") + (extremo === "min" ? "mínimo" : "máximo")}
-            aria-valuetext={!esFloat && extremo === "max" && rango.max === null
-              ? "Sin límite"
-              : esFloat ? formatoFloat.format(extremo === "min" ? min : max) : formatoCLP(extremo === "min" ? min : max)}
+            aria-label={
+              (esFloat ? "Desgaste " : "Precio ") + (extremo === "min" ? "mínimo" : "máximo")
+            }
+            aria-valuetext={
+              !esFloat && extremo === "max" && rango.max === null
+                ? "Sin límite"
+                : esFloat
+                  ? formatoFloat.format(extremo === "min" ? min : max)
+                  : formatoCLP(extremo === "min" ? min : max)
+            }
             min={0}
             max={tope}
             step={esFloat ? "any" : 1}
@@ -90,7 +108,10 @@ export default function FiltroRango({ tipo, limite, rango, cambiar }: Props) {
             onChange={(e) => {
               const valor = Number(e.target.value);
               setBorradores({});
-              cambiarExtremo(extremo, extremo === "min" ? Math.min(valor, max) : Math.max(valor, min));
+              cambiarExtremo(
+                extremo,
+                extremo === "min" ? Math.min(valor, max) : Math.max(valor, min),
+              );
             }}
           />
         ))}
@@ -103,12 +124,17 @@ export default function FiltroRango({ tipo, limite, rango, cambiar }: Props) {
           const id = tipo + "-" + extremo;
           return (
             <div className="col-6" key={extremo}>
-              <label className="form-label small mb-1" htmlFor={id}>{etiquetas[extremo]}</label>
+              <label className="form-label small mb-1" htmlFor={id}>
+                {etiquetas[extremo]}
+              </label>
               <input
                 id={id}
                 className={"form-control form-control-sm" + (error ? " is-invalid" : "")}
                 inputMode={esFloat ? "decimal" : "numeric"}
-                value={borrador ?? (valor === null ? "" : esFloat ? formatoFloat.format(valor) : formatoCLP(valor))}
+                value={
+                  borrador ??
+                  (valor === null ? "" : esFloat ? formatoFloat.format(valor) : formatoCLP(valor))
+                }
                 placeholder={extremo === "min" ? "0" : esFloat ? "1" : "Sin límite"}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? id + "-error" : undefined}
@@ -122,7 +148,11 @@ export default function FiltroRango({ tipo, limite, rango, cambiar }: Props) {
                   if (!error) setBorradores((prev) => ({ ...prev, [extremo]: undefined }));
                 }}
               />
-              {error && <div className="invalid-feedback" id={id + "-error"}>{error}</div>}
+              {error && (
+                <div className="invalid-feedback" id={id + "-error"}>
+                  {error}
+                </div>
+              )}
             </div>
           );
         })}
@@ -140,7 +170,9 @@ export default function FiltroRango({ tipo, limite, rango, cambiar }: Props) {
                 setBorradores({});
                 cambiar({ min: desgaste.min, max: desgaste.max, desgaste });
               }}
-            >{desgaste.sigla}</button>
+            >
+              {desgaste.sigla}
+            </button>
           ))}
         </div>
       )}

@@ -9,22 +9,28 @@ import org.springframework.web.client.RestClient;
 
 @Component
 public class ServiciosInternos {
-  private final RestClient catalogo;
-  private final String clave;
+    private final RestClient catalogo;
+    private final String clave;
 
-  public ServiciosInternos(
-      @Value("${CATALOGO_URL:http://127.0.0.1:8081}") String catalogoUrl,
-      InternalApiKey clave) {
-    catalogo = ClienteHttp.cliente(catalogoUrl);
-    this.clave = clave.value();
-  }
+    public ServiciosInternos(
+            @Value("${CATALOGO_URL:http://127.0.0.1:8081}") String catalogoUrl,
+            InternalApiKey clave) {
+        catalogo = ClienteHttp.cliente(catalogoUrl);
+        this.clave = clave.value();
+    }
 
-  public record Publicacion(Long itemId, Long productoId, String estado, boolean libre) {}
+    public record Publicacion(Long itemId, Long productoId, String estado, boolean libre) {}
 
-  public List<Publicacion> estados(String usuarioId) {
-    var respuesta = catalogo.get().uri("/interno/publicaciones/{id}", usuarioId)
-        .header("X-Skins-Internal", clave).retrieve().body(Publicacion[].class);
-    if (respuesta == null) throw new IllegalStateException("El catálogo no devolvió los estados de las publicaciones.");
-    return List.of(respuesta);
-  }
+    public List<Publicacion> estados(String usuarioId) {
+        var respuesta =
+                catalogo.get()
+                        .uri("/interno/publicaciones/{id}", usuarioId)
+                        .header("X-Skins-Internal", clave)
+                        .retrieve()
+                        .body(Publicacion[].class);
+        if (respuesta == null)
+            throw new IllegalStateException(
+                    "El catálogo no devolvió los estados de las publicaciones.");
+        return List.of(respuesta);
+    }
 }

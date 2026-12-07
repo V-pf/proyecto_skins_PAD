@@ -18,7 +18,7 @@ export default function Migas({ items }: { items: Miga[] }) {
             <li key={i} className="breadcrumb-item">
               <Link to={m.a}>{m.texto}</Link>
             </li>
-          )
+          ),
         )}
       </ol>
     </nav>

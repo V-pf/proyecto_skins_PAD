@@ -20,9 +20,12 @@ public class VerificacionActividad {
     @EventListener(ApplicationReadyEvent.class)
     public synchronized void sincronizar() {
         try {
-            usuarios.actualizarVerificacionPorActividad(operaciones.cuentasConActividadCompletada(OPERACIONES_REQUERIDAS));
+            usuarios.actualizarVerificacionPorActividad(
+                    operaciones.cuentasConActividadCompletada(OPERACIONES_REQUERIDAS));
         } catch (RuntimeException error) {
-            log.warn("Verificación de cuentas pendiente de sincronización. Se reintentará en el próximo ciclo.", error);
+            log.warn(
+                    "Verificación de cuentas pendiente de sincronización. Se reintentará en el próximo ciclo.",
+                    error);
         }
     }
 }

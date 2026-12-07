@@ -101,7 +101,8 @@ export function mayorDeEdad(fechaISO: string): string {
   if (nac > hoy) return "La fecha no puede ser futura.";
   let edad = hoy.getFullYear() - nac.getFullYear();
   const aunNoCumple =
-    hoy.getMonth() < nac.getMonth() || (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate());
+    hoy.getMonth() < nac.getMonth() ||
+    (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate());
   if (aunNoCumple) edad--;
   return edad >= 18 ? "" : "Debes ser mayor de 18 años para crear una cuenta.";
 }

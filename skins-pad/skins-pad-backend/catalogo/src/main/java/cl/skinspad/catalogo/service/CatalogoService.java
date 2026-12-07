@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CatalogoService {
 
-
     private final ProductoRepository productos;
     private final CategoriaRepository categorias;
     private final ImagenProductoRepository imagenes;
@@ -41,37 +40,53 @@ public class CatalogoService {
     @Transactional(readOnly = true)
     // La búsqueda aplica solo los filtros que llegaron en la consulta.
     public List<Producto> buscarConFiltros(
-        String q,
-        Long categoriaId,
-        String tipo,
-        BigDecimal min,
-        BigDecimal max,
-        EstadoProducto estado,
-        String vendedorId
-    ) {
+            String q,
+            Long categoriaId,
+            String tipo,
+            BigDecimal min,
+            BigDecimal max,
+            EstadoProducto estado,
+            String vendedorId) {
         String needle = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return productos.findAll().stream()
-            .filter(producto -> needle.isEmpty()
-            || producto.getNombre().toLowerCase(Locale.ROOT).contains(needle)
-            || (producto.getDescripcion() != null
-            && producto.getDescripcion().toLowerCase(Locale.ROOT).contains(needle)))
-            .filter(producto -> categoriaId == null
-            || (producto.getCategoria() != null
-            && Objects.equals(producto.getCategoria().getId(), categoriaId)))
-            .filter(producto -> tipo == null || tipo.isBlank()
-            || (producto.getTipo() != null && producto.getTipo().equalsIgnoreCase(tipo)))
-            .filter(producto -> min == null || producto.getPrecio().compareTo(min) >= 0)
-            .filter(producto -> max == null || producto.getPrecio().compareTo(max) <= 0)
-            .filter(producto -> estado == null || producto.getEstado() == estado)
-            .filter(producto -> vendedorId == null
-            || Objects.equals(producto.getVendedorId(), vendedorId))
-            .toList();
+                .filter(
+                        producto ->
+                                needle.isEmpty()
+                                        || producto.getNombre()
+                                                .toLowerCase(Locale.ROOT)
+                                                .contains(needle)
+                                        || (producto.getDescripcion() != null
+                                                && producto.getDescripcion()
+                                                        .toLowerCase(Locale.ROOT)
+                                                        .contains(needle)))
+                .filter(
+                        producto ->
+                                categoriaId == null
+                                        || (producto.getCategoria() != null
+                                                && Objects.equals(
+                                                        producto.getCategoria().getId(),
+                                                        categoriaId)))
+                .filter(
+                        producto ->
+                                tipo == null
+                                        || tipo.isBlank()
+                                        || (producto.getTipo() != null
+                                                && producto.getTipo().equalsIgnoreCase(tipo)))
+                .filter(producto -> min == null || producto.getPrecio().compareTo(min) >= 0)
+                .filter(producto -> max == null || producto.getPrecio().compareTo(max) <= 0)
+                .filter(producto -> estado == null || producto.getEstado() == estado)
+                .filter(
+                        producto ->
+                                vendedorId == null
+                                        || Objects.equals(producto.getVendedorId(), vendedorId))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public Producto buscarPorId(Long id) {
-        return productos.findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("Producto no encontrado: " + id));
+        return productos
+                .findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Producto no encontrado: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -95,14 +110,21 @@ public class CatalogoService {
     @Transactional
     public Producto actualizarProducto(Long id, ProductoRequest request) {
         // Se bloquea la publicación al editar para respetar la reserva de una compra.
-        Producto producto = productos.bloquear(id).orElseThrow(()->new EntityNotFoundException("Publicación inexistente"));
-        if(producto.getReservaPago()!=null) throw new IllegalStateException("Esta skin está reservada o vendida");
+        Producto producto =
+                productos
+                        .bloquear(id)
+                        .orElseThrow(() -> new EntityNotFoundException("Publicación inexistente"));
+        if (producto.getReservaPago() != null)
+            throw new IllegalStateException("Esta skin está reservada o vendida");
         if (producto.getInventarioId() != null) {
-            if (producto.getEstado() != EstadoProducto.ACTIVO && producto.getEstado() != EstadoProducto.PENDIENTE_APROBACION) {
-                throw new IllegalStateException("Solo se pueden editar publicaciones activas o pendientes.");
+            if (producto.getEstado() != EstadoProducto.ACTIVO
+                    && producto.getEstado() != EstadoProducto.PENDIENTE_APROBACION) {
+                throw new IllegalStateException(
+                        "Solo se pueden editar publicaciones activas o pendientes.");
             }
             producto.setPrecio(request.precio());
-            if(request.estado()==EstadoProducto.ELIMINADO) producto.setEstado(EstadoProducto.ELIMINADO);
+            if (request.estado() == EstadoProducto.ELIMINADO)
+                producto.setEstado(EstadoProducto.ELIMINADO);
             return productos.save(producto);
         }
         Categoria categoria = buscarCategoria(request.categoriaId());
@@ -111,20 +133,20 @@ public class CatalogoService {
     }
 
     private Categoria buscarCategoria(Long categoriaId) {
-        return categorias.findById(categoriaId)
-            .orElseThrow(() -> new EntityNotFoundException("Categoría no encontrada: " + categoriaId));
+        return categorias
+                .findById(categoriaId)
+                .orElseThrow(
+                        () ->
+                                new EntityNotFoundException(
+                                        "Categoría no encontrada: " + categoriaId));
     }
 
     private void aplicarDatosProducto(
-        Producto producto,
-        ProductoRequest request,
-        Categoria categoria
-    ) {
+            Producto producto, ProductoRequest request, Categoria categoria) {
         // La misma regla de categoría se aplica al crear y al editar.
         if (!categoria.isEstadoHabilitada()) {
             throw new IllegalStateException(
-                "No se pueden publicar productos en una categoría deshabilitada"
-            );
+                    "No se pueden publicar productos en una categoría deshabilitada");
         }
 
         producto.setVendedorId(request.vendedorId());
@@ -146,13 +168,25 @@ public class CatalogoService {
 
     @Transactional
     public List<Producto> reservar(ReservaRequest r) {
-        // Se bloquean las skins en orden de ID para que las compras simultáneas sigan el mismo orden.
-        var lista = r.ids().stream().distinct().sorted().map(id->productos.bloquear(id)
-            .orElseThrow(()->new EntityNotFoundException("Skin inexistente"))).toList();
-        for(var p:lista) {
+        // Se bloquean las skins en orden de ID para que las compras simultáneas sigan el mismo
+        // orden.
+        var lista =
+                r.ids().stream()
+                        .distinct()
+                        .sorted()
+                        .map(
+                                id ->
+                                        productos
+                                                .bloquear(id)
+                                                .orElseThrow(
+                                                        () ->
+                                                                new EntityNotFoundException(
+                                                                        "Skin inexistente")))
+                        .toList();
+        for (var p : lista) {
             // Cotizar comprueba la disponibilidad. Reservar aparta la skin para una compra.
             // La referencia permite identificar qué pago puede venderla o devolverla al catálogo.
-            switch(r.accion()) {
+            switch (r.accion()) {
                 case "COTIZAR" -> {
                     verificarDisponibleParaCompra(p);
                 }
@@ -160,31 +194,40 @@ public class CatalogoService {
                     if (reservaEnCurso(p, r.referencia())) liberarReserva(p);
                 }
                 case "RESERVAR" -> {
-                    if(r.referencia().equals(p.getReservaPago())) continue;
+                    if (r.referencia().equals(p.getReservaPago())) continue;
                     verificarDisponibleParaCompra(p);
-                    p.setReservaPago(r.referencia());p.setEstado(EstadoProducto.INACTIVO);
+                    p.setReservaPago(r.referencia());
+                    p.setEstado(EstadoProducto.INACTIVO);
                 }
-                case "VENDER","LIBERAR" -> {
-                    if ("LIBERAR".equals(r.accion()) && p.getReservaPago() == null
-                        && p.getEstado() == estadoAlLiberar(p)) continue;
-                    if(!r.referencia().equals(p.getReservaPago())) throw new IllegalStateException("Reserva ajena");
-                    if("VENDER".equals(r.accion())) p.setEstado(EstadoProducto.VENDIDO);
+                case "VENDER", "LIBERAR" -> {
+                    if ("LIBERAR".equals(r.accion())
+                            && p.getReservaPago() == null
+                            && p.getEstado() == estadoAlLiberar(p)) continue;
+                    if (!r.referencia().equals(p.getReservaPago()))
+                        throw new IllegalStateException("Reserva ajena");
+                    if ("VENDER".equals(r.accion())) p.setEstado(EstadoProducto.VENDIDO);
                     else liberarReserva(p);
                 }
                 case "RECIBIR_CUSTODIA" -> {
                     verificarReservaEnCurso(p, r.referencia());
                     if (p.getInventarioId() == null) {
-                        p.setInventarioId(inventario.guardarTraslado(p.getVendedorId(), InventarioClient.Traslado.desde(p)));
+                        p.setInventarioId(
+                                inventario.guardarTraslado(
+                                        p.getVendedorId(), InventarioClient.Traslado.desde(p)));
                     }
                     inventario.moverCustodia(p, "RECIBIR", r.referencia(), null);
                 }
                 case "ENTREGAR_CUSTODIA" -> {
-                    if (r.referencia().equals(p.getReservaPago()) && p.getEstado() == EstadoProducto.VENDIDO
+                    if (r.referencia().equals(p.getReservaPago())
+                            && p.getEstado() == EstadoProducto.VENDIDO
                             && p.getInventarioOcupadoId() == null) continue;
                     verificarReservaEnCurso(p, r.referencia());
-                    if (p.getInventarioId() == null || r.compradorId() == null || r.compradorId().isBlank()
+                    if (p.getInventarioId() == null
+                            || r.compradorId() == null
+                            || r.compradorId().isBlank()
                             || r.compradorId().equals(p.getVendedorId())) {
-                        throw new IllegalArgumentException("La entrega requiere una skin de inventario y un comprador.");
+                        throw new IllegalArgumentException(
+                                "La entrega requiere una skin de inventario y un comprador.");
                     }
                     inventario.moverCustodia(p, "ENTREGAR", r.referencia(), r.compradorId());
                     p.registrarVentaTransferida();
@@ -203,7 +246,8 @@ public class CatalogoService {
 
     private boolean reservaEnCurso(Producto producto, String referencia) {
         return referencia.equals(producto.getReservaPago())
-                && (producto.getEstado() == EstadoProducto.INACTIVO || producto.getEstado() == EstadoProducto.ELIMINADO);
+                && (producto.getEstado() == EstadoProducto.INACTIVO
+                        || producto.getEstado() == EstadoProducto.ELIMINADO);
     }
 
     private void verificarReservaEnCurso(Producto producto, String referencia) {
@@ -219,7 +263,8 @@ public class CatalogoService {
 
     private EstadoProducto estadoAlLiberar(Producto producto) {
         return producto.getEstado() == EstadoProducto.ELIMINADO
-            ? EstadoProducto.ELIMINADO : EstadoProducto.ACTIVO;
+                ? EstadoProducto.ELIMINADO
+                : EstadoProducto.ACTIVO;
     }
 
     @Transactional
@@ -228,7 +273,8 @@ public class CatalogoService {
             throw new IllegalArgumentException("El precio debe ser mayor que cero");
         }
         Producto producto = productos.bloquear(id).orElseThrow();
-        if(producto.getEstado()!=EstadoProducto.ACTIVO || producto.getReservaPago()!=null)throw new IllegalStateException("La publicación debe estar disponible");
+        if (producto.getEstado() != EstadoProducto.ACTIVO || producto.getReservaPago() != null)
+            throw new IllegalStateException("La publicación debe estar disponible");
         producto.setPrecio(precio);
         return productos.save(producto);
     }
@@ -256,7 +302,8 @@ public class CatalogoService {
             producto.setMotivoRechazo(null);
         } else {
             if (producto.getEstado() != EstadoProducto.ACTIVO) {
-                throw new IllegalStateException("Solo se pueden retirar por moderación publicaciones activas.");
+                throw new IllegalStateException(
+                        "Solo se pueden retirar por moderación publicaciones activas.");
             }
             if (motivoRechazo == null || motivoRechazo.isBlank()) {
                 throw new IllegalArgumentException("Indica el motivo del retiro.");
@@ -271,15 +318,23 @@ public class CatalogoService {
     @Transactional
     public ImagenProducto agregarImagen(Long productoId, ImagenRequest request) {
         Producto producto = buscarPorId(productoId);
-        if(producto.getInventarioId()!=null) throw new IllegalStateException("Las imágenes de esta publicación provienen del inventario.");
+        if (producto.getInventarioId() != null)
+            throw new IllegalStateException(
+                    "Las imágenes de esta publicación provienen del inventario.");
         // Además del tipo declarado, se revisan el tamaño y los primeros bytes del archivo.
-        String url=request.urlImagen();
+        String url = request.urlImagen();
         if (!url.matches("data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+"))
             throw new IllegalArgumentException("Usa una imagen PNG o JPEG");
-        byte[] bytes=java.util.Base64.getDecoder().decode(url.substring(url.indexOf(',')+1));
-        boolean jpeg=bytes.length>3 && bytes[0]==(byte)0xff && bytes[1]==(byte)0xd8 && bytes[2]==(byte)0xff;
-        boolean png=bytes.length>8 && java.nio.ByteBuffer.wrap(bytes).getLong()==0x89504e470d0a1a0aL;
-        if(bytes.length>32768 || !(url.startsWith("data:image/png;")?png:jpeg))
+        byte[] bytes = java.util.Base64.getDecoder().decode(url.substring(url.indexOf(',') + 1));
+        boolean jpeg =
+                bytes.length > 3
+                        && bytes[0] == (byte) 0xff
+                        && bytes[1] == (byte) 0xd8
+                        && bytes[2] == (byte) 0xff;
+        boolean png =
+                bytes.length > 8
+                        && java.nio.ByteBuffer.wrap(bytes).getLong() == 0x89504e470d0a1a0aL;
+        if (bytes.length > 32768 || !(url.startsWith("data:image/png;") ? png : jpeg))
             throw new IllegalArgumentException("Formato o tamaño de imagen inválido");
         // Si esta foto será la principal, se desmarca la que estaba antes.
         if (request.esPrincipal()) {
@@ -297,9 +352,12 @@ public class CatalogoService {
 
     @Transactional
     public void quitarImagen(Long productoId, Long imagenId) {
-        var imagen=imagenes.findById(imagenId).orElseThrow();
-        if(imagen.getProducto().getInventarioId()!=null) throw new IllegalStateException("Las imágenes de esta publicación provienen del inventario.");
-        if(!productoId.equals(imagen.getProducto().getId()))throw new IllegalArgumentException("Imagen ajena");
+        var imagen = imagenes.findById(imagenId).orElseThrow();
+        if (imagen.getProducto().getInventarioId() != null)
+            throw new IllegalStateException(
+                    "Las imágenes de esta publicación provienen del inventario.");
+        if (!productoId.equals(imagen.getProducto().getId()))
+            throw new IllegalArgumentException("Imagen ajena");
         imagenes.delete(imagen);
     }
 
@@ -308,16 +366,23 @@ public class CatalogoService {
         if (!imagenes.existsById(imagenId)) {
             throw new EntityNotFoundException("Imagen no encontrada: " + imagenId);
         }
-        if(imagenes.findById(imagenId).orElseThrow().getProducto().getInventarioId()!=null) throw new IllegalStateException("Las imágenes de esta publicación provienen del inventario.");
+        if (imagenes.findById(imagenId).orElseThrow().getProducto().getInventarioId() != null)
+            throw new IllegalStateException(
+                    "Las imágenes de esta publicación provienen del inventario.");
         imagenes.deleteById(imagenId);
     }
 
     @Transactional
     public void eliminarProducto(Long id, String motivo, boolean porModeracion) {
-        Producto producto = productos.bloquear(id).orElseThrow(() -> new EntityNotFoundException("Publicación inexistente"));
-        if (producto.getReservaPago() != null || (producto.getEstado() != EstadoProducto.ACTIVO
-            && producto.getEstado() != EstadoProducto.PENDIENTE_APROBACION)) {
-            throw new IllegalStateException("Solo se pueden retirar publicaciones activas o pendientes sin reservas");
+        Producto producto =
+                productos
+                        .bloquear(id)
+                        .orElseThrow(() -> new EntityNotFoundException("Publicación inexistente"));
+        if (producto.getReservaPago() != null
+                || (producto.getEstado() != EstadoProducto.ACTIVO
+                        && producto.getEstado() != EstadoProducto.PENDIENTE_APROBACION)) {
+            throw new IllegalStateException(
+                    "Solo se pueden retirar publicaciones activas o pendientes sin reservas");
         }
         String razon = motivo == null || motivo.isBlank() ? "Retirada del catálogo" : motivo.trim();
         producto.setMotivoRechazo(razon);
@@ -330,17 +395,27 @@ public class CatalogoService {
     public List<EstadoPublicacionInventario> estadosDeInventario(String usuarioId) {
         Map<Long, Producto> publicaciones = new LinkedHashMap<>();
         for (Producto p : productos.findByVendedorIdAndInventarioIdIsNotNullOrderById(usuarioId)) {
-            publicaciones.merge(p.getInventarioId(), p,
-                    (anterior, reciente) -> anterior.permiteRepublicar()
-                            || (anterior.getEstado() == EstadoProducto.VENDIDO && anterior.getInventarioOcupadoId() == null)
-                            ? reciente : anterior);
+            publicaciones.merge(
+                    p.getInventarioId(),
+                    p,
+                    (anterior, reciente) ->
+                            anterior.permiteRepublicar()
+                                            || (anterior.getEstado() == EstadoProducto.VENDIDO
+                                                    && anterior.getInventarioOcupadoId() == null)
+                                    ? reciente
+                                    : anterior);
         }
         return publicaciones.values().stream()
-                .map(p -> {
-                    String estado = p.getReservaPago() != null && p.getEstado() != EstadoProducto.VENDIDO
-                            ? "RESERVADO" : p.getEstado().name();
-                    return new EstadoPublicacionInventario(p.getInventarioId(), p.getId(), estado, p.permiteRepublicar());
-                })
+                .map(
+                        p -> {
+                            String estado =
+                                    p.getReservaPago() != null
+                                                    && p.getEstado() != EstadoProducto.VENDIDO
+                                            ? "RESERVADO"
+                                            : p.getEstado().name();
+                            return new EstadoPublicacionInventario(
+                                    p.getInventarioId(), p.getId(), estado, p.permiteRepublicar());
+                        })
                 .toList();
     }
 
@@ -354,17 +429,27 @@ public class CatalogoService {
     }
 
     @Transactional
-    public Producto publicarDesdeInventario(InventarioAuth.Cuenta cuenta, Long itemId, BigDecimal precio) {
+    public Producto publicarDesdeInventario(
+            InventarioAuth.Cuenta cuenta, Long itemId, BigDecimal precio) {
         var item = inventario.verificarDisponible(cuenta.id(), itemId);
         if (productos.existsByInventarioOcupadoId(itemId)) {
             throw new IllegalStateException("El ítem no está disponible para publicar.");
         }
-        Producto origen = item.productoOrigenId() == null
-                ? null
-                : productos.findById(item.productoOrigenId())
-                        .filter(p -> itemId.equals(p.getInventarioId())
-                                && (cuenta.id().equals(p.getVendedorId()) || item.ultimaVentaProductoId() != null))
-                        .orElseThrow(() -> new IllegalStateException("El traslado de este ítem sigue en curso."));
+        Producto origen =
+                item.productoOrigenId() == null
+                        ? null
+                        : productos
+                                .findById(item.productoOrigenId())
+                                .filter(
+                                        p ->
+                                                itemId.equals(p.getInventarioId())
+                                                        && (cuenta.id().equals(p.getVendedorId())
+                                                                || item.ultimaVentaProductoId()
+                                                                        != null))
+                                .orElseThrow(
+                                        () ->
+                                                new IllegalStateException(
+                                                        "El traslado de este ítem sigue en curso."));
         Categoria categoria = origen == null ? categoriaPara(item.tipo()) : origen.getCategoria();
         if (!categoria.isEstadoHabilitada()) {
             throw new IllegalStateException("La categoría de este ítem no está habilitada.");
@@ -384,7 +469,11 @@ public class CatalogoService {
         p.setDescripcion("Skin publicada desde el inventario del vendedor.");
         p.setFloatValor(origen == null ? item.floatValor() : origen.getFloatValor());
         if (origen != null) {
-            origen.getImagenes().forEach(imagen -> agregarImagenDeInventario(p, imagen.getUrlImagen(), imagen.isEsPrincipal()));
+            origen.getImagenes()
+                    .forEach(
+                            imagen ->
+                                    agregarImagenDeInventario(
+                                            p, imagen.getUrlImagen(), imagen.isEsPrincipal()));
         }
         if (p.getImagenes().isEmpty() && item.imagen() != null) {
             agregarImagenDeInventario(p, item.imagen(), true);
@@ -421,7 +510,11 @@ public class CatalogoService {
                     case "guantes" -> "Guantes";
                     default -> "Stickers";
                 };
-        return categorias.findByNombreIgnoreCase(categoriaNombre)
-                .orElseThrow(() -> new IllegalStateException("La categoría de este ítem no está habilitada."));
+        return categorias
+                .findByNombreIgnoreCase(categoriaNombre)
+                .orElseThrow(
+                        () ->
+                                new IllegalStateException(
+                                        "La categoría de este ítem no está habilitada."));
     }
 }

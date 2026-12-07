@@ -6,7 +6,15 @@ import MedidorClave from "../components/MedidorClave";
 import { useAuth } from "../context/AuthContext";
 import { useFormulario } from "../lib/useFormulario";
 import type { Errores } from "../lib/useFormulario";
-import { aceptado, correo, mayorDeEdad, perfilSteam, PREFIJO_STEAM, quitarPrefijoSteam, requerido } from "../lib/validaciones";
+import {
+  aceptado,
+  correo,
+  mayorDeEdad,
+  perfilSteam,
+  PREFIJO_STEAM,
+  quitarPrefijoSteam,
+  requerido,
+} from "../lib/validaciones";
 
 interface RegistroForm {
   [clave: string]: string | boolean;
@@ -46,13 +54,23 @@ export default function Registro() {
       nombre: requerido(v.nombre, "nombre"),
       usuario: requerido(v.usuario, "usuario"),
       correo: correo(v.correo),
-      clave: v.clave === "" ? "Este campo es obligatorio." : v.clave.length < 8 ? "Escribe al menos 8 caracteres." : "",
-      confirmar: v.confirmar === "" ? "Este campo es obligatorio." : v.confirmar !== v.clave ? "No coincide con el campo anterior." : "",
+      clave:
+        v.clave === ""
+          ? "Este campo es obligatorio."
+          : v.clave.length < 8
+            ? "Escribe al menos 8 caracteres."
+            : "",
+      confirmar:
+        v.confirmar === ""
+          ? "Este campo es obligatorio."
+          : v.confirmar !== v.clave
+            ? "No coincide con el campo anterior."
+            : "",
       fechaNacimiento: mayorDeEdad(v.fechaNacimiento),
       linkSteam: requerido(v.linkSteam) || perfilSteam(v.linkSteam),
       terminos: aceptado(v.terminos),
       mayorEdad: aceptado(v.mayorEdad),
-    })
+    }),
   );
 
   // Valida los datos antes de crear la cuenta y muestra el error si el registro falla.
@@ -76,7 +94,10 @@ export default function Registro() {
       return;
     }
     // la cuenta ya quedó creada y con la sesión iniciada: vamos a su panel
-    navigate("/cliente/panel", { replace: true, state: { mensaje: "¡Tu cuenta fue creada! Ya iniciaste sesión." } });
+    navigate("/cliente/panel", {
+      replace: true,
+      state: { mensaje: "¡Tu cuenta fue creada! Ya iniciaste sesión." },
+    });
   }
 
   return (
@@ -93,9 +114,29 @@ export default function Registro() {
             {errorServidor}
           </div>
         )}
-        <Campo form={form} nombre="nombre" etiqueta="Nombre completo" placeholder="Camila Torres" autoComplete="name" />
-        <Campo form={form} nombre="usuario" etiqueta="Nombre de usuario" placeholder="penquista_gamer" ayuda="Entre 3 y 20 caracteres: letras, números o guion bajo." autoComplete="username" />
-        <Campo form={form} nombre="correo" etiqueta="Correo electrónico" tipo="email" placeholder="camila@correo.com" autoComplete="email" />
+        <Campo
+          form={form}
+          nombre="nombre"
+          etiqueta="Nombre completo"
+          placeholder="Camila Torres"
+          autoComplete="name"
+        />
+        <Campo
+          form={form}
+          nombre="usuario"
+          etiqueta="Nombre de usuario"
+          placeholder="penquista_gamer"
+          ayuda="Entre 3 y 20 caracteres: letras, números o guion bajo."
+          autoComplete="username"
+        />
+        <Campo
+          form={form}
+          nombre="correo"
+          etiqueta="Correo electrónico"
+          tipo="email"
+          placeholder="camila@correo.com"
+          autoComplete="email"
+        />
         <Campo
           form={form}
           nombre="clave"
@@ -105,7 +146,13 @@ export default function Registro() {
           extra={<MedidorClave valor={form.valores.clave} />}
           ayuda="Mínimo 8 caracteres. Combina mayúsculas, números y símbolos para que sea más fuerte."
         />
-        <Campo form={form} nombre="confirmar" tipo="password" etiqueta="Confirmar contraseña" autoComplete="new-password" />
+        <Campo
+          form={form}
+          nombre="confirmar"
+          tipo="password"
+          etiqueta="Confirmar contraseña"
+          autoComplete="new-password"
+        />
         <Campo form={form} nombre="fechaNacimiento" tipo="date" etiqueta="Fecha de nacimiento" />
         <Campo
           form={form}
@@ -118,8 +165,18 @@ export default function Registro() {
           ayuda="Escribe tu alias o SteamID, o pega el enlace completo."
           maxLength={500}
         />
-        <Campo form={form} nombre="terminos" tipo="checkbox" etiqueta="He leído y acepto los términos de uso y la política de privacidad." />
-        <Campo form={form} nombre="mayorEdad" tipo="checkbox" etiqueta="Declaro que soy mayor de 18 años." />
+        <Campo
+          form={form}
+          nombre="terminos"
+          tipo="checkbox"
+          etiqueta="He leído y acepto los términos de uso y la política de privacidad."
+        />
+        <Campo
+          form={form}
+          nombre="mayorEdad"
+          tipo="checkbox"
+          etiqueta="Declaro que soy mayor de 18 años."
+        />
         <button type="submit" className="btn btn-primary" disabled={enviando}>
           {enviando ? "Creando cuenta..." : "Crear cuenta"}
         </button>

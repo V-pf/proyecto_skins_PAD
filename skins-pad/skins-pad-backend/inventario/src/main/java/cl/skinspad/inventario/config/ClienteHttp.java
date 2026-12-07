@@ -6,13 +6,13 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 public final class ClienteHttp {
-  private ClienteHttp() {}
+    private ClienteHttp() {}
 
-  public static RestClient cliente(String url) {
-    var factory =
-        new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
-    factory.setReadTimeout(Duration.ofSeconds(20));
-    return RestClient.builder().baseUrl(url).requestFactory(factory).build();
-  }
+    public static RestClient cliente(String url) {
+        var factory =
+                new JdkClientHttpRequestFactory(
+                        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
+        factory.setReadTimeout(Duration.ofSeconds(20));
+        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
+    }
 }

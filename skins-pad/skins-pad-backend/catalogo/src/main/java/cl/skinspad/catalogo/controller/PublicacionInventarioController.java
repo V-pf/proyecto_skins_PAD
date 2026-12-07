@@ -14,20 +14,20 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 public class PublicacionInventarioController {
-  private final InventarioAuth auth;
-  private final CatalogoService catalogo;
+    private final InventarioAuth auth;
+    private final CatalogoService catalogo;
 
-  @GetMapping("/interno/publicaciones/{usuarioId}")
-  public List<EstadoPublicacionInventario> estados(@PathVariable String usuarioId) {
-    return catalogo.estadosDeInventario(usuarioId);
-  }
+    @GetMapping("/interno/publicaciones/{usuarioId}")
+    public List<EstadoPublicacionInventario> estados(@PathVariable String usuarioId) {
+        return catalogo.estadosDeInventario(usuarioId);
+    }
 
-  @PostMapping("/api/inventario/publicaciones")
-  @ResponseStatus(HttpStatus.CREATED)
-  public Producto publicar(
-      @RequestHeader(value = "Authorization", required = false) String token,
-      @Valid @RequestBody PublicarDesdeInventarioRequest peticion) {
-    return catalogo.publicarDesdeInventario(auth.validar(token), peticion.itemId(), peticion.precio());
-  }
-
+    @PostMapping("/api/inventario/publicaciones")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Producto publicar(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @Valid @RequestBody PublicarDesdeInventarioRequest peticion) {
+        return catalogo.publicarDesdeInventario(
+                auth.validar(token), peticion.itemId(), peticion.precio());
+    }
 }
